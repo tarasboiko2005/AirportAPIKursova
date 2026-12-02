@@ -1,0 +1,37 @@
+from collections.abc import AsyncIterator
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import APIKeyHeader
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from airport.infrastructure.api_keys import find_active_key
+from airport.infrastructure.db.base import session_factory
+from airport.infrastructure.db.models import ApiKeyModel
+
+# auto_error=False: by default FastAPI answers with its own error for a missing header,
+# but we want one consistent 401 for both "missing" and "wrong" keys.
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    async with session_factory() as session:
+        yield session
+
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+async def require_api_key(
+    session: SessionDep,
+    key: Annotated[str | None, Depends(api_key_header)],
+) -> ApiKeyModel:
+    """Return the client's key record, or raise 401 if the key is missing, wrong or disabled."""
+    record = await find_active_key(session, key) if key else None
+    if record is None:
+        # The same message for every failure, so it does not reveal which keys exist.
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
+    return record
+
+
+ApiKeyDep = Annotated[ApiKeyModel, Depends(require_api_key)]

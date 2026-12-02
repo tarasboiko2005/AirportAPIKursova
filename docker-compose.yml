@@ -3,7 +3,7 @@ services:
     image: postgres:16
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-airport}
-      # Пароль обов'язковий і береться лише з .env, у репозиторії його немає.
+      # Required and read only from .env; the password is never stored in the repository.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-airport}
     ports:

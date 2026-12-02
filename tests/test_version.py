@@ -11,7 +11,7 @@ from airport.config import get_settings
 
 @pytest.fixture(autouse=True)
 def clear_caches() -> Iterator[None]:
-    # Хеш і налаштування кешуються, а тестам потрібні різні значення змінних середовища.
+    # The hash and settings are cached, but tests need different environment values.
     get_settings.cache_clear()
     version_module.get_git_commit.cache_clear()
     yield
