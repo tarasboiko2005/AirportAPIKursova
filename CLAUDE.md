@@ -49,17 +49,23 @@
 
 ## 4. Архітектура (полегшений DDD)
 
+Проєкт поділений на дві незалежні частини: `backend/` (весь Python) і `frontend/` (React, етап 10). Спільне лежить у корені: `docs/`, `deploy/`, `CLAUDE.md`, `README.md`, `.gitignore`.
+
 ```
-src/airport/
-├── domain/          # сутності, value objects, правила, винятки. НІЯКИХ імпортів FastAPI/SQLAlchemy/Stripe
-│   ├── geography/   # Country, Airport
-│   ├── airlines/    # Airline, Airplane
-│   ├── flights/     # Flight, Ticket (місце не можна продати двічі)
-│   └── orders/      # Order (15-хв бронювання, переходи статусів), Payment
-├── application/     # use-case-и (BookTickets, CancelOrder, PayOrder...), інтерфейси репозиторіїв/шлюзів
-├── infrastructure/  # SQLAlchemy-репозиторії, Stripe, Open-Meteo, сховище ключів, rate limit, логування
-└── api/             # роутери, схеми Pydantic, залежності (auth, ліміт), main.py
-tests/  migrations/  docs/  deploy/
+backend/                 # pyproject.toml, uv.lock, alembic.ini, Dockerfile, docker-compose.yml, .env(.example)
+├── src/airport/
+│   ├── domain/          # сутності, value objects, правила, винятки. НІЯКИХ імпортів FastAPI/SQLAlchemy/Stripe
+│   │   ├── geography/   # Country, Airport
+│   │   ├── airlines/    # Airline, Airplane
+│   │   ├── flights/     # Flight, Ticket (місце не можна продати двічі)
+│   │   └── orders/      # Order (15-хв бронювання, переходи статусів), Payment
+│   ├── application/     # use-case-и (BookTickets, CancelOrder, PayOrder...), інтерфейси репозиторіїв/шлюзів
+│   ├── infrastructure/  # SQLAlchemy-репозиторії, Stripe, Open-Meteo, сховище ключів, rate limit, логування
+│   └── api/             # роутери, схеми Pydantic, залежності (auth, ліміт), main.py
+├── tests/
+└── migrations/
+frontend/                # React + Vite + TypeScript, свій package.json
+docs/  deploy/
 ```
 
 Правила залежностей: `api → application → domain`; `infrastructure` реалізує інтерфейси з `application`/`domain`. **Домен не залежить ні від чого зовнішнього.**
@@ -178,7 +184,10 @@ tests/  migrations/  docs/  deploy/
 
 ## 9. Корисні команди (PowerShell)
 
+Усі команди бекенду запускаються з папки `backend/` (там `pyproject.toml`, `.env` і `docker-compose.yml`).
+
 ```powershell
+cd backend
 uv sync                                   # встановити залежності
 docker compose up -d                      # Postgres + Redis
 docker compose up -d --build              # Postgres + Redis + API в контейнері (http://localhost:8000/docs)
