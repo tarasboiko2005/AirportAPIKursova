@@ -6,6 +6,8 @@ import { BookingPage } from "./pages/BookingPage";
 import { FlightsPage } from "./pages/FlightsPage";
 import { KeyPage } from "./pages/KeyPage";
 import { OrderPage } from "./pages/OrderPage";
+import { PaymentCancelledPage } from "./pages/PaymentCancelledPage";
+import { PaymentSuccessPage } from "./pages/PaymentSuccessPage";
 
 export function App() {
   return (
@@ -17,6 +19,8 @@ export function App() {
           <Route path="/" element={<FlightsPage />} />
           <Route path="/flights/:flightId" element={<BookingPage />} />
           <Route path="/orders/:orderId" element={<OrderPage />} />
+          <Route path="/payment/success" element={<PaymentSuccessPage />} />
+          <Route path="/payment/cancelled" element={<PaymentCancelledPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

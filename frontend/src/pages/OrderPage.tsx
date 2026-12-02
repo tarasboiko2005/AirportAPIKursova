@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { ApiError } from "../api/client";
-import type { Airport, Flight, Order } from "../api/types";
+import type { Airport, CheckoutSession, Flight, Order } from "../api/types";
 import { useKey } from "../auth/KeyContext";
 import { FlightSummary } from "../components/FlightSummary";
 import { formatCountdown, formatPrice } from "../format";
 import { useCountdown } from "../hooks/useCountdown";
+import { rememberPayingOrder } from "../pendingOrder";
 
 function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : "Something went wrong.";
@@ -26,6 +27,7 @@ export function OrderPage() {
   const [flight, setFlight] = useState<Flight | null>(null);
   const [airports, setAirports] = useState<Map<number, Airport>>(new Map());
   const [error, setError] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
 
   const loadOrder = useCallback(async () => {
     try {
@@ -59,6 +61,23 @@ export function OrderPage() {
     if (secondsLeft === 0) void loadOrder();
   }, [secondsLeft, loadOrder]);
 
+  async function handlePay() {
+    setPaying(true);
+    setError(null);
+    try {
+      const checkout = await request<CheckoutSession>("/payments/checkout-session", {
+        method: "POST",
+        body: JSON.stringify({ order_id: Number(orderId) }),
+      });
+      rememberPayingOrder(checkout.order_id);
+      // Leave our site: the card is entered on Stripe's own page, never on ours.
+      window.location.assign(checkout.checkout_url);
+    } catch (caught) {
+      setError(errorText(caught));
+      setPaying(false);
+    }
+  }
+
   return (
     <section>
       <p>
@@ -90,6 +109,15 @@ export function OrderPage() {
                 Time left to pay: <strong>{formatCountdown(secondsLeft)}</strong>
               </p>
             )}
+            {order.status === "booked" && secondsLeft !== 0 && (
+              <>
+                <button type="button" onClick={handlePay} disabled={paying}>
+                  {paying ? "Opening Stripe…" : "Pay now"}
+                </button>
+                <p className="hint">Test mode: use the card 4242 4242 4242 4242, any future date and CVC.</p>
+              </>
+            )}
+            {order.status === "paid" && <p className="hint">Thank you! Your seats are confirmed.</p>}
             {order.status === "expired" && (
               <p className="hint">The 15 minutes are over, the seats were released. Book again.</p>
             )}

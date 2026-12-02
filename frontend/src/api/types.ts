@@ -44,3 +44,21 @@ export interface Order {
   // Empty once the order is cancelled or expired: its seats were given back.
   tickets: Ticket[];
 }
+
+export type PaymentStatus = "pending" | "paid" | "expired";
+
+export interface CheckoutSession {
+  payment_id: number;
+  order_id: number;
+  session_id: string;
+  amount: string;
+  status: PaymentStatus;
+  // The Stripe page where the customer enters the card.
+  checkout_url: string;
+}
+
+export interface VerifyResult {
+  session_id: string;
+  payment_status: PaymentStatus;
+  order: Order;
+}
