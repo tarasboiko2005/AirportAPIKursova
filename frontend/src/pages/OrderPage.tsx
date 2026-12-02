@@ -1,0 +1,101 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+
+import { ApiError } from "../api/client";
+import type { Airport, Flight, Order } from "../api/types";
+import { useKey } from "../auth/KeyContext";
+import { FlightSummary } from "../components/FlightSummary";
+import { formatCountdown, formatPrice } from "../format";
+import { useCountdown } from "../hooks/useCountdown";
+
+function errorText(error: unknown): string {
+  return error instanceof ApiError ? error.message : "Something went wrong.";
+}
+
+const STATUS_TEXT: Record<Order["status"], string> = {
+  booked: "Waiting for payment",
+  paid: "Paid",
+  expired: "Expired",
+  cancelled: "Cancelled",
+};
+
+export function OrderPage() {
+  const { orderId } = useParams();
+  const { request } = useKey();
+  const [order, setOrder] = useState<Order | null>(null);
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const [airports, setAirports] = useState<Map<number, Airport>>(new Map());
+  const [error, setError] = useState<string | null>(null);
+
+  const loadOrder = useCallback(async () => {
+    try {
+      setOrder(await request<Order>(`/orders/${orderId}`));
+    } catch (caught) {
+      setError(errorText(caught));
+    }
+  }, [request, orderId]);
+
+  useEffect(() => {
+    void loadOrder();
+  }, [loadOrder]);
+
+  // The route is shown only while the order still holds seats (they tell which flight it is).
+  const flightId = order?.tickets[0]?.flight_id;
+  useEffect(() => {
+    if (flightId === undefined) return;
+    Promise.all([request<Flight>(`/flights/${flightId}`), request<Airport[]>("/airports?limit=200")])
+      .then(([loadedFlight, loadedAirports]) => {
+        setFlight(loadedFlight);
+        setAirports(new Map(loadedAirports.map((a) => [a.id, a])));
+      })
+      .catch((caught) => setError(errorText(caught)));
+  }, [request, flightId]);
+
+  const secondsLeft = useCountdown(order?.status === "booked" ? order.expires_at : null);
+
+  // When the timer reaches zero the server decides: asking for the order again lets it close
+  // the order (status "expired") and release the seats.
+  useEffect(() => {
+    if (secondsLeft === 0) void loadOrder();
+  }, [secondsLeft, loadOrder]);
+
+  return (
+    <section>
+      <p>
+        <Link to="/">← Back to flights</Link>
+      </p>
+      <h1>Order {orderId}</h1>
+
+      {error !== null && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {order !== null && (
+        <>
+          {flight !== null && <FlightSummary flight={flight} airports={airports} />}
+
+          <div className="card">
+            <p>
+              Status: <strong className={`status ${order.status}`}>{STATUS_TEXT[order.status]}</strong>
+            </p>
+            {order.tickets.length > 0 && (
+              <p>Seats: {order.tickets.map((ticket) => ticket.seat).join(", ")}</p>
+            )}
+            <p className="total">Total: {formatPrice(order.total_price)}</p>
+
+            {order.status === "booked" && secondsLeft !== null && (
+              <p className="timer" role="timer">
+                Time left to pay: <strong>{formatCountdown(secondsLeft)}</strong>
+              </p>
+            )}
+            {order.status === "expired" && (
+              <p className="hint">The 15 minutes are over, the seats were released. Book again.</p>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
