@@ -18,6 +18,7 @@ from airport.api.routers import (
     payments,
     tickets,
     version,
+    weather,
 )
 from airport.config import get_settings
 
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(tickets.router, dependencies=protected)
     app.include_router(orders.router, dependencies=protected)
     app.include_router(payments.router, dependencies=protected)
+    app.include_router(weather.router, dependencies=protected)
     return app
 
 
