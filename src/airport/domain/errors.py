@@ -12,3 +12,7 @@ class ConflictError(DomainError):
 
 class InvalidValueError(DomainError):
     """A business rule on the data is broken (e.g. arrival before departure)."""
+
+
+class ServiceUnavailableError(DomainError):
+    """An external service (payments, weather) did not answer properly."""

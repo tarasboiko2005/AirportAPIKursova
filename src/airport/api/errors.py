@@ -1,7 +1,12 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from airport.domain.errors import ConflictError, InvalidValueError, NotFoundError
+from airport.domain.errors import (
+    ConflictError,
+    InvalidValueError,
+    NotFoundError,
+    ServiceUnavailableError,
+)
 
 
 def register_error_handlers(app: FastAPI) -> None:
@@ -17,3 +22,7 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(InvalidValueError)
     async def handle_invalid_value(request: Request, exc: InvalidValueError) -> JSONResponse:
         return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+    @app.exception_handler(ServiceUnavailableError)
+    async def handle_unavailable(request: Request, exc: ServiceUnavailableError) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
