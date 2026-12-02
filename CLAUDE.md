@@ -194,6 +194,7 @@ docker compose up -d --build              # Postgres + Redis + API в конте
 docker compose watch                      # змінені файли копіюються в контейнер, uvicorn --reload перезапускає API
 docker compose exec api python -m airport.cli create-key my-key   # ключ API з контейнера
 uv run alembic upgrade head               # міграції
+uv run python -m airport.cli seed         # приклади даних (країни, аеропорти, рейси, квитки); можна повторювати
 uv run uvicorn airport.api.main:app --reload
 uv run pytest
 uv run ruff check . ; uv run ruff format .
