@@ -114,3 +114,110 @@ button.link {
   color: #52606d;
   font-size: 14px;
 }
+
+select {
+  padding: 8px 10px;
+  font-size: 16px;
+  border: 1px solid #b6c0cb;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #dde3ea;
+  border-radius: 8px;
+}
+
+.search label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: #52606d;
+}
+
+.flights {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.flight {
+  display: grid;
+  grid-template-columns: 110px 1fr 100px;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #dde3ea;
+  border-radius: 8px;
+}
+
+.flight-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  color: #52606d;
+}
+
+.flight-route {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.flight-route .time {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.flight-route .code {
+  font-weight: 600;
+}
+
+.city {
+  font-size: 13px;
+  color: #52606d;
+}
+
+.duration {
+  font-size: 13px;
+  color: #52606d;
+}
+
+.flight-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.price {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.per-seat,
+.note {
+  font-size: 13px;
+  color: #52606d;
+}
+
+.empty {
+  margin-top: 16px;
+  padding: 24px;
+  text-align: center;
+  color: #52606d;
+  background: #fff;
+  border: 1px dashed #b6c0cb;
+  border-radius: 8px;
+}

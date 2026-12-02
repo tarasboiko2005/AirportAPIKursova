@@ -1,0 +1,24 @@
+// Shapes of the JSON the backend returns. They mirror the Pydantic schemas in backend/api/schemas.
+
+export interface Airport {
+  id: number;
+  name: string;
+  iata_code: string;
+  city: string;
+  country_id: number;
+  latitude: number;
+  longitude: number;
+}
+
+export interface Flight {
+  id: number;
+  flight_number: string;
+  origin_id: number;
+  destination_id: number;
+  airplane_id: number;
+  // ISO 8601 strings in UTC, e.g. "2026-12-04T06:00:00Z".
+  departure_time: string;
+  arrival_time: string;
+  // The backend sends money as a string ("89.00") so no precision is lost on the way.
+  price: string;
+}
