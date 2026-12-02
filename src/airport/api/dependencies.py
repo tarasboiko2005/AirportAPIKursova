@@ -5,11 +5,11 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import APIKeyHeader
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from airport.application.geography import CountryService
+from airport.application.geography import AirportService, CountryService
 from airport.infrastructure.api_keys import find_active_key
 from airport.infrastructure.db.base import session_factory
 from airport.infrastructure.db.models import ApiKeyModel
-from airport.infrastructure.repositories.geography import SqlCountryRepository
+from airport.infrastructure.repositories.geography import SqlAirportRepository, SqlCountryRepository
 
 # auto_error=False: by default FastAPI answers with its own error for a missing header,
 # but we want one consistent 401 for both "missing" and "wrong" keys.
@@ -45,3 +45,10 @@ def get_country_service(session: SessionDep) -> CountryService:
 
 
 CountryServiceDep = Annotated[CountryService, Depends(get_country_service)]
+
+
+def get_airport_service(session: SessionDep) -> AirportService:
+    return AirportService(SqlAirportRepository(session), SqlCountryRepository(session))
+
+
+AirportServiceDep = Annotated[AirportService, Depends(get_airport_service)]
