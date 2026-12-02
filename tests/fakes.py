@@ -1,8 +1,10 @@
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from airport.application.payments import CheckoutSession, CheckoutSessionState
 from airport.domain.errors import ServiceUnavailableError
+from airport.domain.geography.weather import Weather
 
 
 @dataclass
@@ -36,3 +38,22 @@ class FakeGateway:
     def _fail_if_down(self) -> None:
         if self.is_down:
             raise ServiceUnavailableError("Payment provider is unavailable")
+
+
+class FakeWeatherProvider:
+    """Stands in for Open-Meteo: returns fixed weather and remembers where it was asked."""
+
+    def __init__(self) -> None:
+        self.requests: list[tuple[float, float]] = []
+        self.is_down = False
+
+    async def get_current(self, latitude: float, longitude: float) -> Weather:
+        self.requests.append((latitude, longitude))
+        if self.is_down:
+            raise ServiceUnavailableError("Weather service is unavailable")
+        return Weather(
+            temperature_c=-3.5,
+            wind_speed_kmh=14.0,
+            weather_code=71,
+            observed_at=datetime(2027, 1, 1, 12, 0, tzinfo=UTC),
+        )

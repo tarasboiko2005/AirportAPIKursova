@@ -8,11 +8,11 @@ from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from airport.api.dependencies import get_payment_gateway, get_session
+from airport.api.dependencies import get_payment_gateway, get_session, get_weather_provider
 from airport.api.main import create_app
 from airport.infrastructure.api_keys import create_api_key
 from airport.infrastructure.db.base import Base
-from tests.fakes import FakeGateway
+from tests.fakes import FakeGateway, FakeWeatherProvider
 
 
 @pytest.fixture
@@ -44,10 +44,20 @@ def gateway() -> FakeGateway:
 
 
 @pytest.fixture
-def app(session_maker: async_sessionmaker[AsyncSession], gateway: FakeGateway) -> FastAPI:
+def weather() -> FakeWeatherProvider:
+    return FakeWeatherProvider()
+
+
+@pytest.fixture
+def app(
+    session_maker: async_sessionmaker[AsyncSession],
+    gateway: FakeGateway,
+    weather: FakeWeatherProvider,
+) -> FastAPI:
     test_app = create_app()
-    # Always replace Stripe: .env may hold a real test key and tests must never reach the network.
+    # Always replace Stripe and Open-Meteo: tests must never reach the network.
     test_app.dependency_overrides[get_payment_gateway] = lambda: gateway
+    test_app.dependency_overrides[get_weather_provider] = lambda: weather
 
     async def override_session() -> AsyncIterator[AsyncSession]:
         # A new session per request, as in production: no state is shared between requests.
