@@ -11,7 +11,7 @@ class ApiKeyModel(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
-    # Зберігаємо лише SHA-256 хеш (64 hex-символи), сам ключ у БД не потрапляє.
+    # Only the SHA-256 hash (64 hex chars) is stored; the raw key never reaches the DB.
     key_hash: Mapped[str] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)

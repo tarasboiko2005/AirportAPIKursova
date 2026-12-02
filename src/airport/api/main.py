@@ -5,7 +5,7 @@ from airport.api.routers import health, version
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Airport API")
-    # Службові роутери підключаються без перевірки ключа.
+    # Service routers are mounted without the API key check.
     app.include_router(health.router)
     app.include_router(version.router)
     return app

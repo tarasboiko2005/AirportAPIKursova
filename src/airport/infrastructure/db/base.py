@@ -8,6 +8,6 @@ class Base(DeclarativeBase):
     pass
 
 
-# Рушій створюється один раз на процес: це пул з'єднань, а не саме з'єднання.
+# The engine is created once per process: it is a connection pool, not a connection.
 engine = create_async_engine(get_settings().database_url)
 session_factory = async_sessionmaker(engine, expire_on_commit=False)

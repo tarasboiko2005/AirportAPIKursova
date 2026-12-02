@@ -9,7 +9,7 @@ build/
 .venv/
 venv/
 
-# Secrets (шаблон .env.example лишається в репозиторії)
+# Secrets (the .env.example template stays in the repository)
 .env
 .env.*
 !.env.example
@@ -35,7 +35,7 @@ Thumbs.db
 *.sqlite3
 *.db
 
-# Frontend (етап 10)
+# Frontend (added later)
 node_modules/
 frontend/dist/
 

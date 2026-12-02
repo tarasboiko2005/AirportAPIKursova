@@ -12,12 +12,12 @@ def generate_key() -> str:
 
 
 def hash_key(key: str) -> str:
-    # Ключ довгий і випадковий, тому швидкого SHA-256 достатньо (повільні хеші для паролів).
+    # The key is long and random, so plain SHA-256 is enough (slow hashes are for passwords).
     return hashlib.sha256(key.encode()).hexdigest()
 
 
 async def create_api_key(session: AsyncSession, name: str) -> tuple[ApiKeyModel, str]:
-    """Повертає запис і сам ключ. Ключ відомий тільки тут, далі в БД лишається його хеш."""
+    """Return the record and the raw key. The key is known only here; the DB keeps its hash."""
     key = generate_key()
     record = ApiKeyModel(name=name, key_hash=hash_key(key))
     session.add(record)
