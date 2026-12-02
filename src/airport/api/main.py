@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI
 
 from airport.api.dependencies import require_api_key
 from airport.api.errors import register_error_handlers
-from airport.api.routers import airports, countries, health, version
+from airport.api.routers import airlines, airplanes, airports, countries, health, version
 
 
 def create_app() -> FastAPI:
@@ -16,6 +16,8 @@ def create_app() -> FastAPI:
     protected = [Depends(require_api_key)]
     app.include_router(countries.router, dependencies=protected)
     app.include_router(airports.router, dependencies=protected)
+    app.include_router(airlines.router, dependencies=protected)
+    app.include_router(airplanes.router, dependencies=protected)
     return app
 
 
