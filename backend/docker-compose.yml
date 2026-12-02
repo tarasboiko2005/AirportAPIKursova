@@ -44,6 +44,8 @@ services:
       REDIS_URL: redis://redis:6379/0
       GIT_COMMIT: ${GIT_COMMIT:-}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
     depends_on:
       postgres:
         condition: service_healthy

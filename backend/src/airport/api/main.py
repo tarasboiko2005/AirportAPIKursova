@@ -14,6 +14,7 @@ from airport.api.routers import (
     airlines,
     airplanes,
     airports,
+    assistant,
     countries,
     flights,
     health,
@@ -55,6 +56,9 @@ def create_app(
     # Service routers are mounted without the API key check.
     app.include_router(health.router)
     app.include_router(version.router)
+    # The chat checks the API key itself, from its first message (browsers cannot set headers
+    # on a WebSocket), so it is not under the HTTP key check.
+    app.include_router(assistant.router)
 
     # Every business router requires a valid X-API-Key and is rate limited per key.
     protected = [Depends(enforce_rate_limit)]

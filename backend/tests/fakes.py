@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from redis.exceptions import ConnectionError as RedisConnectionError
 
+from airport.application.assistant import Message, ToolCall, ToolSpec
 from airport.application.payments import CheckoutSession, CheckoutSessionState
 from airport.domain.errors import ServiceUnavailableError
 from airport.domain.geography.weather import Weather
@@ -118,3 +119,28 @@ class FakeClock:
 
     def __call__(self) -> float:
         return self.now
+
+
+class FakeAssistantModel:
+    """Stands in for Gemini: replies from a script, and remembers what it was asked."""
+
+    def __init__(self) -> None:
+        self.replies: list[Message | Exception] = []
+        self.calls: list[list[Message]] = []  # the chat as the model saw it, one entry per call
+
+    async def generate(
+        self, system_prompt: str, history: list[Message], tools: list[ToolSpec]
+    ) -> Message:
+        self.calls.append(list(history))
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
+def says(text: str) -> Message:
+    return Message(role="model", text=text)
+
+
+def asks(name: str, **args: object) -> Message:
+    return Message(role="model", tool_calls=[ToolCall(name, dict(args))])

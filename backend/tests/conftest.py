@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from airport.api.dependencies import (
+    AssistantRuntime,
+    get_assistant_runtime,
     get_payment_gateway,
     get_rate_limiter,
     get_session,
@@ -18,7 +20,7 @@ from airport.api.main import create_app
 from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.base import Base
 from airport.infrastructure.rate_limit import RedisRateLimiter
-from tests.fakes import FakeGateway, FakeRedis, FakeWeatherProvider
+from tests.fakes import FakeAssistantModel, FakeGateway, FakeRedis, FakeWeatherProvider
 from tests.helpers import FRONTEND_ORIGIN
 
 
@@ -56,15 +58,24 @@ def weather() -> FakeWeatherProvider:
 
 
 @pytest.fixture
+def assistant_model() -> FakeAssistantModel:
+    return FakeAssistantModel()
+
+
+@pytest.fixture
 def app(
     session_maker: async_sessionmaker[AsyncSession],
     gateway: FakeGateway,
     weather: FakeWeatherProvider,
+    assistant_model: FakeAssistantModel,
 ) -> FastAPI:
     test_app = create_app(log_session_factory=session_maker, cors_origins=[FRONTEND_ORIGIN])
     # Always replace Stripe and Open-Meteo: tests must never reach the network.
     test_app.dependency_overrides[get_payment_gateway] = lambda: gateway
     test_app.dependency_overrides[get_weather_provider] = lambda: weather
+    # The chat gets the fake model and the test database, never Gemini.
+    runtime = AssistantRuntime(session_maker, assistant_model, weather)
+    test_app.dependency_overrides[get_assistant_runtime] = lambda: runtime
     # No real Redis in tests. The limit is huge so ordinary tests never meet it; the tests that
     # check 429 install their own limiter with a small limit.
     generous_limiter = RedisRateLimiter(FakeRedis(), limit=1_000_000)
