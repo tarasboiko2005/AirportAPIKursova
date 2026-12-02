@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from redis.exceptions import ConnectionError as RedisConnectionError
+
 from airport.application.payments import CheckoutSession, CheckoutSessionState
 from airport.domain.errors import ServiceUnavailableError
 from airport.domain.geography.weather import Weather
@@ -57,3 +59,62 @@ class FakeWeatherProvider:
             weather_code=71,
             observed_at=datetime(2027, 1, 1, 12, 0, tzinfo=UTC),
         )
+
+
+class FakePipeline:
+    """The small part of a Redis pipeline the rate limiter uses (INCR and EXPIRE ... NX)."""
+
+    def __init__(self, redis: "FakeRedis") -> None:
+        self._redis = redis
+        self._commands: list[tuple] = []
+
+    async def __aenter__(self) -> "FakePipeline":
+        return self
+
+    async def __aexit__(self, *exc_info: object) -> bool:
+        return False
+
+    def incr(self, key: str) -> "FakePipeline":
+        self._commands.append(("incr", key))
+        return self
+
+    def expire(self, key: str, seconds: int, nx: bool = False) -> "FakePipeline":
+        self._commands.append(("expire", key, seconds, nx))
+        return self
+
+    async def execute(self) -> list[int]:
+        if self._redis.is_down:
+            raise RedisConnectionError("Redis is down")
+        results = []
+        for command in self._commands:
+            if command[0] == "incr":
+                self._redis.counters[command[1]] = self._redis.counters.get(command[1], 0) + 1
+                results.append(self._redis.counters[command[1]])
+            else:
+                _, key, seconds, nx = command
+                if nx and key in self._redis.ttls:
+                    results.append(0)  # real Redis also refuses: the key already has a lifetime
+                else:
+                    self._redis.ttls[key] = seconds
+                    results.append(1)
+        return results
+
+
+class FakeRedis:
+    def __init__(self) -> None:
+        self.counters: dict[str, int] = {}
+        self.ttls: dict[str, int] = {}
+        self.is_down = False
+
+    def pipeline(self, transaction: bool = True) -> FakePipeline:
+        return FakePipeline(self)
+
+
+class FakeClock:
+    """A clock the test moves by hand."""
+
+    def __init__(self, now: float = 6015.0) -> None:  # 15 seconds into minute number 100
+        self.now = now
+
+    def __call__(self) -> float:
+        return self.now

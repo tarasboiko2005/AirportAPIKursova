@@ -3,10 +3,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from airport.api.background import expire_orders_forever
-from airport.api.dependencies import require_api_key
+from airport.api.dependencies import enforce_rate_limit
 from airport.api.errors import register_error_handlers
+from airport.api.middleware import add_request_logging
 from airport.api.routers import (
     airlines,
     airplanes,
@@ -21,6 +23,8 @@ from airport.api.routers import (
     weather,
 )
 from airport.config import get_settings
+from airport.infrastructure.db.base import session_factory
+from airport.infrastructure.request_log import RequestLogWriter
 
 
 @asynccontextmanager
@@ -30,15 +34,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     task.cancel()
 
 
-def create_app() -> FastAPI:
+def create_app(
+    log_session_factory: async_sessionmaker[AsyncSession] = session_factory,
+) -> FastAPI:
     app = FastAPI(title="Airport API", lifespan=lifespan)
     register_error_handlers(app)
+    add_request_logging(app, RequestLogWriter(log_session_factory))
     # Service routers are mounted without the API key check.
     app.include_router(health.router)
     app.include_router(version.router)
 
-    # Every business router requires a valid X-API-Key.
-    protected = [Depends(require_api_key)]
+    # Every business router requires a valid X-API-Key and is rate limited per key.
+    protected = [Depends(enforce_rate_limit)]
     app.include_router(countries.router, dependencies=protected)
     app.include_router(airports.router, dependencies=protected)
     app.include_router(airlines.router, dependencies=protected)
