@@ -19,6 +19,7 @@ from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.base import Base
 from airport.infrastructure.rate_limit import RedisRateLimiter
 from tests.fakes import FakeGateway, FakeRedis, FakeWeatherProvider
+from tests.helpers import FRONTEND_ORIGIN
 
 
 @pytest.fixture
@@ -60,7 +61,7 @@ def app(
     gateway: FakeGateway,
     weather: FakeWeatherProvider,
 ) -> FastAPI:
-    test_app = create_app(log_session_factory=session_maker)
+    test_app = create_app(log_session_factory=session_maker, cors_origins=[FRONTEND_ORIGIN])
     # Always replace Stripe and Open-Meteo: tests must never reach the network.
     test_app.dependency_overrides[get_payment_gateway] = lambda: gateway
     test_app.dependency_overrides[get_weather_provider] = lambda: weather
