@@ -9,7 +9,7 @@ export function Layout() {
         </Link>
         <nav className="nav">
           <NavLink to="/" end>
-            Home
+            Flights
           </NavLink>
         </nav>
         <Link to="/key" className="header-key">
