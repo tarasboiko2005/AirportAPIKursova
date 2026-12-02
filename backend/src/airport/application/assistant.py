@@ -148,12 +148,14 @@ class AssistantService:
         so the model has no way to look at somebody else's data.
         """
         # Work on a copy: if anything fails half way, the stored chat is left as it was.
-        working = [*history, Message(role="user", text=question)]
+        # Trimmed before the model is asked, so it sees at most MAX_REMEMBERED_QUESTIONS questions
+        # (the new one included).
+        working = _forget_old([*history, Message(role="user", text=question)])
         for _ in range(MAX_TOOL_ROUNDS + 1):
             reply = await self._model.generate(SYSTEM_PROMPT, working, TOOLS)
             working.append(reply)
             if not reply.tool_calls:
-                history[:] = _forget_old(working)
+                history[:] = working
                 return reply.text or "I could not find an answer to that."
             results = [
                 ToolResult(call.name, await self._run_tool(call, client_id))
@@ -185,11 +187,14 @@ class AssistantService:
             except ValueError:
                 return {"error": "date must look like 2027-01-31"}
 
+        origin = _text_arg(args, "origin")
+        destination = _text_arg(args, "destination")
         flights = await self._flights.list_all(
             10,
             0,
-            origin_iata=_text_arg(args, "origin"),
-            destination_iata=_text_arg(args, "destination"),
+            # The HTTP search upper-cases codes in its router; here the model may write "kbp".
+            origin_iata=origin.upper() if origin else None,
+            destination_iata=destination.upper() if destination else None,
             departure_date=day,
         )
         airports = {
