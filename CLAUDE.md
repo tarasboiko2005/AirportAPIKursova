@@ -132,7 +132,7 @@ docs/  deploy/
 - Типи скрізь; `ruff check` і `ruff format` проходять без помилок.
 - Тести: pytest. На кожен етап мінімум тести на головну логіку (auth 401, бронювання місця, прострочення замовлення, rate limit, `/version`). Зовнішні сервіси (Stripe, Open-Meteo) в тестах мокай.
 - Коментарі пояснюють **чому**, а не **що**. Не пиши очевидних коментарів.
-- Усі коментарі й docstring-и в коді та конфігах (`.py`, `.yml`, `.toml`, `.ini`, `.env.example`, `.gitignore`) пиши **лише англійською**, без української. Українська дозволена тільки в документації (`CLAUDE.md`, `docs/`, README).
+- Усі коментарі й docstring-и в коді та конфігах (`.py`, `.yml`, `.toml`, `.ini`, `.env.example`, `.gitignore`) пиши **лише англійською**, без української. Українська дозволена тільки в документації (`CLAUDE.md`, `docs/`, README). Те саме для фронтенду: увесь код, коментарі та тексти інтерфейсу (кнопки, повідомлення про помилки) лише англійською.
 - Секрети лише в `.env` (є `.env.example` без значень). `.env` у `.gitignore` з першого коміту.
 - Stripe: тільки ключі `sk_test_…`. Якщо побачиш ключ без `test`, зупинись і попередь мене.
 - Міграції через Alembic, одна міграція на логічну зміну схеми. Міграції нумеруються: `alembic revision --autogenerate --rev-id 002 -m "add airports table"` дає файл `002_add_airports_table.py` (001, 002, 003…, без випадкових хешів).
@@ -197,4 +197,13 @@ uv run alembic upgrade head               # міграції
 uv run uvicorn airport.api.main:app --reload
 uv run pytest
 uv run ruff check . ; uv run ruff format .
+```
+
+Фронтенд (з папки `frontend/`, потрібен Node 18+):
+
+```powershell
+cd frontend
+npm install                               # встановити залежності
+npm run dev                               # http://localhost:5173 (API має працювати на :8000)
+npm run build                             # перевірка типів (tsc) + збірка у frontend/dist
 ```

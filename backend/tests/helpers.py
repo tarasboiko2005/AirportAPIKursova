@@ -68,3 +68,7 @@ def flight_body(world: dict[str, int], **overrides: object) -> dict:
         "price": "120.50",
     }
     return {**body, **overrides}
+
+
+# The origin the test app lets through CORS (see conftest.py).
+FRONTEND_ORIGIN = "http://frontend.test"

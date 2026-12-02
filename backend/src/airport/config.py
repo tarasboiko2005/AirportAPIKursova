@@ -22,12 +22,20 @@ class Settings(BaseSettings):
     # Empty means "detect via git" (see airport.version).
     git_commit: str = ""
 
+    # Websites allowed to call the API from a browser, comma separated. The default is the
+    # Vite dev server; on a server it is set to the real frontend address.
+    cors_origins: str = "http://localhost:5173"
+
     # Empty means payments are not configured: the payment endpoints answer 503.
     stripe_secret_key: str = ""
     # Stripe replaces {CHECKOUT_SESSION_ID}. Until the frontend exists, the user lands on
     # Swagger and can copy session_id from the address bar into POST /payments/verify.
     payment_success_url: str = "http://localhost:8000/docs?session_id={CHECKOUT_SESSION_ID}"
     payment_cancel_url: str = "http://localhost:8000/docs?payment=cancelled"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     @field_validator("stripe_secret_key")
     @classmethod

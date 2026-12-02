@@ -3,6 +3,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from airport.api.background import expire_orders_forever
@@ -36,10 +37,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app(
     log_session_factory: async_sessionmaker[AsyncSession] = session_factory,
+    cors_origins: list[str] | None = None,
 ) -> FastAPI:
     app = FastAPI(title="Airport API", lifespan=lifespan)
     register_error_handlers(app)
     add_request_logging(app, RequestLogWriter(log_session_factory))
+    # Added after the logging middleware, so it is the outermost layer: even 401 and 429
+    # answers carry CORS headers, otherwise the browser hides them behind a "network error".
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins if cors_origins is not None else get_settings().cors_origin_list,
+        allow_methods=["*"],
+        allow_headers=["X-API-Key", "Content-Type"],
+        # The browser lets scripts read only a few headers; the frontend needs this one for 429.
+        expose_headers=["Retry-After"],
+    )
     # Service routers are mounted without the API key check.
     app.include_router(health.router)
     app.include_router(version.router)
