@@ -8,11 +8,17 @@ from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from airport.api.dependencies import get_payment_gateway, get_session, get_weather_provider
+from airport.api.dependencies import (
+    get_payment_gateway,
+    get_rate_limiter,
+    get_session,
+    get_weather_provider,
+)
 from airport.api.main import create_app
 from airport.infrastructure.api_keys import create_api_key
 from airport.infrastructure.db.base import Base
-from tests.fakes import FakeGateway, FakeWeatherProvider
+from airport.infrastructure.rate_limit import RedisRateLimiter
+from tests.fakes import FakeGateway, FakeRedis, FakeWeatherProvider
 
 
 @pytest.fixture
@@ -58,6 +64,10 @@ def app(
     # Always replace Stripe and Open-Meteo: tests must never reach the network.
     test_app.dependency_overrides[get_payment_gateway] = lambda: gateway
     test_app.dependency_overrides[get_weather_provider] = lambda: weather
+    # No real Redis in tests. The limit is huge so ordinary tests never meet it; the tests that
+    # check 429 install their own limiter with a small limit.
+    generous_limiter = RedisRateLimiter(FakeRedis(), limit=1_000_000)
+    test_app.dependency_overrides[get_rate_limiter] = lambda: generous_limiter
 
     async def override_session() -> AsyncIterator[AsyncSession]:
         # A new session per request, as in production: no state is shared between requests.
