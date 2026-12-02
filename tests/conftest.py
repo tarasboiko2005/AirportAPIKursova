@@ -60,7 +60,7 @@ def app(
     gateway: FakeGateway,
     weather: FakeWeatherProvider,
 ) -> FastAPI:
-    test_app = create_app()
+    test_app = create_app(log_session_factory=session_maker)
     # Always replace Stripe and Open-Meteo: tests must never reach the network.
     test_app.dependency_overrides[get_payment_gateway] = lambda: gateway
     test_app.dependency_overrides[get_weather_provider] = lambda: weather
