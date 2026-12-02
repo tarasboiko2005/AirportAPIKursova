@@ -1,13 +1,15 @@
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import APIKeyHeader
 from redis.asyncio import Redis
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from airport.application.airlines import AirlineService, AirplaneService
+from airport.application.assistant import AssistantModel, AssistantService, UnconfiguredModel
 from airport.application.clients import ApiClientRepository
 from airport.application.flights import FlightService, TicketService
 from airport.application.geography import AirportService, CountryService
@@ -20,6 +22,7 @@ from airport.domain.clients.entities import ApiClient
 from airport.domain.errors import ServiceUnavailableError
 from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.base import session_factory
+from airport.infrastructure.gemini import GeminiModel
 from airport.infrastructure.open_meteo import OpenMeteoGateway
 from airport.infrastructure.rate_limit import RedisRateLimiter
 from airport.infrastructure.repositories.airlines import SqlAirlineRepository, SqlAirplaneRepository
@@ -72,6 +75,9 @@ def get_rate_limiter() -> RateLimiter:
     # Redis is on the local network, so a healthy answer takes a few milliseconds.
     redis = Redis.from_url(get_settings().redis_url, socket_timeout=0.3, socket_connect_timeout=0.3)
     return RedisRateLimiter(redis, limit=get_settings().rate_limit_per_minute)
+
+
+RateLimiterDep = Annotated[RateLimiter, Depends(get_rate_limiter)]
 
 
 async def enforce_rate_limit(
@@ -176,3 +182,53 @@ def get_payment_service(session: SessionDep, gateway: PaymentGatewayDep) -> Paym
 
 
 PaymentServiceDep = Annotated[PaymentService, Depends(get_payment_service)]
+
+
+class AssistantRuntime:
+    """What the chat WebSocket needs. A connection lives for minutes, so it cannot keep one
+    database session for its whole life: a session is opened per question instead."""
+
+    def __init__(
+        self,
+        sessions: async_sessionmaker[AsyncSession],
+        model: AssistantModel,
+        weather_provider: WeatherProvider,
+    ) -> None:
+        self._sessions = sessions
+        self._model = model
+        self._weather_provider = weather_provider
+
+    async def authenticate(self, key: str) -> ApiClient | None:
+        async with self._sessions() as session:
+            return await SqlApiClientRepository(session).find_by_key(key)
+
+    @asynccontextmanager
+    async def open_service(self) -> AsyncIterator[AssistantService]:
+        async with self._sessions() as session:
+            airports = SqlAirportRepository(session)
+            yield AssistantService(
+                self._model,
+                FlightService(
+                    SqlFlightRepository(session),
+                    SqlTicketRepository(session),
+                    airports,
+                    SqlAirplaneRepository(session),
+                ),
+                AirportService(airports, SqlCountryRepository(session)),
+                WeatherService(airports, self._weather_provider),
+                OrderService(SqlOrderRepository(session), SqlTicketRepository(session)),
+            )
+
+
+@lru_cache
+def get_assistant_runtime() -> AssistantRuntime:
+    settings = get_settings()
+    model: AssistantModel = (
+        GeminiModel(settings.gemini_api_key, settings.gemini_model)
+        if settings.gemini_api_key
+        else UnconfiguredModel()
+    )
+    return AssistantRuntime(session_factory, model, get_weather_provider())
+
+
+AssistantRuntimeDep = Annotated[AssistantRuntime, Depends(get_assistant_runtime)]
