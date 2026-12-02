@@ -15,7 +15,7 @@ from airport.api.dependencies import (
     get_weather_provider,
 )
 from airport.api.main import create_app
-from airport.infrastructure.api_keys import create_api_key
+from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.base import Base
 from airport.infrastructure.rate_limit import RedisRateLimiter
 from tests.fakes import FakeGateway, FakeRedis, FakeWeatherProvider
@@ -87,6 +87,6 @@ async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
 @pytest.fixture
 async def auth_client(client: AsyncClient, session: AsyncSession) -> AsyncClient:
     """A client that already sends a valid X-API-Key header."""
-    _, key = await create_api_key(session, "test-client")
+    _, key = await SqlApiClientRepository(session).create("test-client")
     client.headers["X-API-Key"] = key
     return client

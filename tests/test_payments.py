@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from airport.api.dependencies import get_payment_gateway
 from airport.config import get_settings
-from airport.infrastructure.api_keys import create_api_key
+from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.models import OrderModel
 from tests.fakes import FakeGateway
 from tests.helpers import build_world, flight_body, post_ok
@@ -163,7 +163,7 @@ async def test_other_clients_cannot_pay_or_verify(
 ) -> None:
     order = await booked_order(auth_client)
     session_id = (await checkout(auth_client, order["id"])).json()["session_id"]
-    _, other_key = await create_api_key(session, "other-client")
+    _, other_key = await SqlApiClientRepository(session).create("other-client")
     other = {"headers": {"X-API-Key": other_key}}
 
     assert (await checkout(auth_client, order["id"], **other)).status_code == 404

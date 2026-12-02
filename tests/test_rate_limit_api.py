@@ -3,7 +3,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from airport.api.dependencies import get_rate_limiter
-from airport.infrastructure.api_keys import create_api_key
+from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.rate_limit import RedisRateLimiter
 from tests.fakes import FakeClock, FakeRedis
 
@@ -33,7 +33,7 @@ async def test_limit_is_counted_for_each_key_separately(
     auth_client: AsyncClient, app: FastAPI, session: AsyncSession
 ) -> None:
     limit_to(app, limit=1)
-    _, other_key = await create_api_key(session, "other-client")
+    _, other_key = await SqlApiClientRepository(session).create("other-client")
 
     await auth_client.get("/countries")
     first_client_again = await auth_client.get("/countries")

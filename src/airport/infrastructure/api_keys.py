@@ -4,6 +4,7 @@ import secrets
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from airport.domain.clients.entities import ApiClient
 from airport.infrastructure.db.models import ApiKeyModel
 
 
@@ -16,18 +17,28 @@ def hash_key(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
 
 
-async def create_api_key(session: AsyncSession, name: str) -> tuple[ApiKeyModel, str]:
-    """Return the record and the raw key. The key is known only here; the DB keeps its hash."""
-    key = generate_key()
-    record = ApiKeyModel(name=name, key_hash=hash_key(key))
-    session.add(record)
-    await session.commit()
-    return record, key
+def _to_entity(model: ApiKeyModel) -> ApiClient:
+    # The only place where a key record turns into the domain entity, so nothing above
+    # infrastructure ever sees the table row (or its hash).
+    return ApiClient(id=model.id, name=model.name)
 
 
-async def find_active_key(session: AsyncSession, key: str) -> ApiKeyModel | None:
-    query = select(ApiKeyModel).where(
-        ApiKeyModel.key_hash == hash_key(key),
-        ApiKeyModel.is_active.is_(True),
-    )
-    return await session.scalar(query)
+class SqlApiClientRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def create(self, name: str) -> tuple[ApiClient, str]:
+        # The raw key is known only here; the database keeps its hash.
+        key = generate_key()
+        model = ApiKeyModel(name=name, key_hash=hash_key(key))
+        self._session.add(model)
+        await self._session.commit()
+        return _to_entity(model), key
+
+    async def find_by_key(self, key: str) -> ApiClient | None:
+        query = select(ApiKeyModel).where(
+            ApiKeyModel.key_hash == hash_key(key),
+            ApiKeyModel.is_active.is_(True),
+        )
+        model = await self._session.scalar(query)
+        return _to_entity(model) if model else None

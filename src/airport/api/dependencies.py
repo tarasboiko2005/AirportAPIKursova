@@ -8,6 +8,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from airport.application.airlines import AirlineService, AirplaneService
+from airport.application.clients import ApiClientRepository
 from airport.application.flights import FlightService, TicketService
 from airport.application.geography import AirportService, CountryService
 from airport.application.orders import OrderService
@@ -15,10 +16,10 @@ from airport.application.payments import PaymentGateway, PaymentService
 from airport.application.rate_limit import RateLimiter
 from airport.application.weather import WeatherProvider, WeatherService
 from airport.config import get_settings
+from airport.domain.clients.entities import ApiClient
 from airport.domain.errors import ServiceUnavailableError
-from airport.infrastructure.api_keys import find_active_key
+from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.base import session_factory
-from airport.infrastructure.db.models import ApiKeyModel
 from airport.infrastructure.open_meteo import OpenMeteoGateway
 from airport.infrastructure.rate_limit import RedisRateLimiter
 from airport.infrastructure.repositories.airlines import SqlAirlineRepository, SqlAirplaneRepository
@@ -42,23 +43,27 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
+def get_client_repository(session: SessionDep) -> ApiClientRepository:
+    return SqlApiClientRepository(session)
+
+
 async def require_api_key(
     request: Request,
-    session: SessionDep,
+    clients: Annotated[ApiClientRepository, Depends(get_client_repository)],
     key: Annotated[str | None, Depends(api_key_header)],
-) -> ApiKeyModel:
-    """Return the client's key record, or raise 401 if the key is missing, wrong or disabled."""
-    record = await find_active_key(session, key) if key else None
-    if record is None:
+) -> ApiClient:
+    """Return the client owning the key, or raise 401 if it is missing, wrong or disabled."""
+    client = await clients.find_by_key(key) if key else None
+    if client is None:
         # The same message for every failure, so it does not reveal which keys exist.
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
     # The request log middleware reads this after the response is ready (the key itself is
-    # never stored, only its id).
-    request.state.api_key_id = record.id
-    return record
+    # never stored, only the client id).
+    request.state.api_key_id = client.id
+    return client
 
 
-ApiKeyDep = Annotated[ApiKeyModel, Depends(require_api_key)]
+ClientDep = Annotated[ApiClient, Depends(require_api_key)]
 
 
 @lru_cache
@@ -69,11 +74,11 @@ def get_rate_limiter() -> RateLimiter:
 
 
 async def enforce_rate_limit(
-    api_key: ApiKeyDep, limiter: Annotated[RateLimiter, Depends(get_rate_limiter)]
+    client: ClientDep, limiter: Annotated[RateLimiter, Depends(get_rate_limiter)]
 ) -> None:
     """Count the request against the client's limit. Runs after the key check, so only valid
     keys are counted and a client cannot use up somebody else's allowance."""
-    result = await limiter.hit(api_key.id)
+    result = await limiter.hit(client.id)
     if not result.allowed:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,

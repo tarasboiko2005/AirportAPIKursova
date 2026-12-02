@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from airport.application.orders import OrderService
 from airport.domain.errors import ConflictError
 from airport.domain.orders.entities import Order
-from airport.infrastructure.api_keys import create_api_key
+from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.models import OrderModel, TicketModel
 from airport.infrastructure.repositories.flights import SqlTicketRepository
 from airport.infrastructure.repositories.orders import SqlOrderRepository
@@ -87,7 +87,7 @@ async def test_each_client_sees_only_its_own_orders(
 ) -> None:
     tickets = await create_flight_with_tickets(auth_client)
     order = (await book(auth_client, [tickets[0]["id"]])).json()
-    _, other_key = await create_api_key(session, "other-client")
+    _, other_key = await SqlApiClientRepository(session).create("other-client")
     other = {"headers": {"X-API-Key": other_key}}
 
     assert [o["id"] for o in (await auth_client.get("/orders")).json()] == [order["id"]]
@@ -165,7 +165,7 @@ async def test_seat_taken_between_check_and_save_gives_conflict(
     """The race the domain check cannot see: another client books the seat after we read it."""
     tickets = await create_flight_with_tickets(auth_client)
     ticket_id = tickets[0]["id"]
-    client_key, _ = await create_api_key(session, "racer")
+    client_key, _ = await SqlApiClientRepository(session).create("racer")
 
     loaded = await SqlTicketRepository(session).get_many([ticket_id])
     order = Order.book(client_key.id, loaded, datetime.now(UTC))  # looks fine at this moment
