@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     rate_limit_per_minute: int = 60
     order_expiry_check_seconds: int = 60
+    # Open-Meteo refreshes its "current" data every 15 minutes, so 10 minutes is a safe cache.
+    weather_cache_seconds: int = 600
     # Empty means "detect via git" (see airport.version).
     git_commit: str = ""
 
