@@ -1,12 +1,17 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Secret (sk_) and restricted (rk_) keys of Stripe's test mode. Live keys are refused on purpose.
+STRIPE_TEST_KEY_PREFIXES = ("sk_test_", "rk_test_")
 
 
 class Settings(BaseSettings):
     """Settings from environment variables (or .env), so the code is deploy-ready."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # hide_input_in_errors: a rejected Stripe key must not be printed in the error message.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     database_url: str = "postgresql+asyncpg://airport:airport@localhost:5432/airport"
     redis_url: str = "redis://localhost:6379/0"
@@ -14,6 +19,20 @@ class Settings(BaseSettings):
     order_expiry_check_seconds: int = 60
     # Empty means "detect via git" (see airport.version).
     git_commit: str = ""
+
+    # Empty means payments are not configured: the payment endpoints answer 503.
+    stripe_secret_key: str = ""
+    # Stripe replaces {CHECKOUT_SESSION_ID}. Until the frontend exists, the user lands on
+    # Swagger and can copy session_id from the address bar into POST /payments/verify.
+    payment_success_url: str = "http://localhost:8000/docs?session_id={CHECKOUT_SESSION_ID}"
+    payment_cancel_url: str = "http://localhost:8000/docs?payment=cancelled"
+
+    @field_validator("stripe_secret_key")
+    @classmethod
+    def only_test_mode_keys(cls, value: str) -> str:
+        if value and not value.startswith(STRIPE_TEST_KEY_PREFIXES):
+            raise ValueError("Stripe key must be a test-mode key (sk_test_... or rk_test_...)")
+        return value
 
 
 @lru_cache

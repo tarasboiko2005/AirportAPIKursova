@@ -81,3 +81,9 @@ class OrderService:
         order.cancel()
         await self._save(order)
         return order
+
+    async def pay(self, order_id: int, api_key_id: int) -> Order:
+        order = await self.get(order_id, api_key_id)  # also applies lazy expiry
+        order.pay(datetime.now(UTC))
+        await self._save(order)
+        return order

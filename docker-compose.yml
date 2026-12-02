@@ -39,6 +39,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-airport}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-airport}
       REDIS_URL: redis://redis:6379/0
       GIT_COMMIT: ${GIT_COMMIT:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
