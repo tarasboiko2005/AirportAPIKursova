@@ -15,7 +15,7 @@ from airport.infrastructure.db.base import Base
 
 
 @pytest.fixture
-async def session() -> AsyncIterator[AsyncSession]:
+async def session_maker() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     # In-memory SQLite keeps tests fast; StaticPool shares one connection so the data survives.
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
 
@@ -26,17 +26,25 @@ async def session() -> AsyncIterator[AsyncSession]:
 
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
-    async with async_sessionmaker(engine, expire_on_commit=False)() as db_session:
-        yield db_session
+    yield async_sessionmaker(engine, expire_on_commit=False)
     await engine.dispose()
 
 
 @pytest.fixture
-def app(session: AsyncSession) -> FastAPI:
+async def session(session_maker: async_sessionmaker[AsyncSession]) -> AsyncIterator[AsyncSession]:
+    """A session for the test itself (preparing or inspecting data directly)."""
+    async with session_maker() as db_session:
+        yield db_session
+
+
+@pytest.fixture
+def app(session_maker: async_sessionmaker[AsyncSession]) -> FastAPI:
     test_app = create_app()
 
     async def override_session() -> AsyncIterator[AsyncSession]:
-        yield session
+        # A new session per request, as in production: no state is shared between requests.
+        async with session_maker() as request_session:
+            yield request_session
 
     test_app.dependency_overrides[get_session] = override_session
     return test_app
