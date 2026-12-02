@@ -3,7 +3,7 @@ from typing import Protocol
 
 from airport.application.flights import TicketRepository
 from airport.domain.errors import InvalidValueError, NotFoundError
-from airport.domain.orders.entities import Order
+from airport.domain.orders.entities import Order, OrderStatus
 
 
 class OrderRepository(Protocol):
@@ -29,10 +29,16 @@ class OrderService:
         self._orders = orders
         self._tickets = tickets
 
+    async def _save(self, order: Order) -> None:
+        await self._orders.save(order)
+        if order.status in (OrderStatus.CANCELLED, OrderStatus.EXPIRED):
+            # The seats went back on sale, so the answer must match what a fresh read returns.
+            order.tickets = []
+
     async def _expire_if_overdue(self, order: Order) -> Order:
         # Lazy expiry: an order is closed the first time anybody looks at it after its deadline.
         if order.expire(datetime.now(UTC)):
-            await self._orders.save(order)
+            await self._save(order)
         return order
 
     async def expire_overdue(self) -> int:
@@ -41,7 +47,7 @@ class OrderService:
         overdue = await self._orders.list_overdue(now)
         for order in overdue:
             order.expire(now)
-            await self._orders.save(order)
+            await self._save(order)
         return len(overdue)
 
     async def create(self, api_key_id: int, ticket_ids: list[int]) -> Order:
@@ -73,5 +79,5 @@ class OrderService:
     async def cancel(self, order_id: int, api_key_id: int) -> Order:
         order = await self.get(order_id, api_key_id)  # also applies lazy expiry
         order.cancel()
-        await self._orders.save(order)
+        await self._save(order)
         return order
