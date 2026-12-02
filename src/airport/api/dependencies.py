@@ -69,7 +69,8 @@ ClientDep = Annotated[ApiClient, Depends(require_api_key)]
 @lru_cache
 def get_rate_limiter() -> RateLimiter:
     # Short timeouts: if Redis hangs, the limiter gives up quickly and lets the request through.
-    redis = Redis.from_url(get_settings().redis_url, socket_timeout=1, socket_connect_timeout=1)
+    # Redis is on the local network, so a healthy answer takes a few milliseconds.
+    redis = Redis.from_url(get_settings().redis_url, socket_timeout=0.3, socket_connect_timeout=0.3)
     return RedisRateLimiter(redis, limit=get_settings().rate_limit_per_minute)
 
 
