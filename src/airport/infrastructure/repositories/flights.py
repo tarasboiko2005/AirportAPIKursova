@@ -7,13 +7,7 @@ from sqlalchemy.orm import aliased
 from airport.domain.errors import NotFoundError
 from airport.domain.flights.entities import Flight, Ticket, TicketStatus
 from airport.infrastructure.db.models import AirportModel, FlightModel, TicketModel
-from airport.infrastructure.repositories.common import commit_or_raise_conflict
-
-
-def _as_utc(value: datetime) -> datetime:
-    # Postgres returns aware datetimes, SQLite (used in tests) returns naive ones.
-    # Everything is stored in UTC, so a naive value can safely be marked as UTC.
-    return value if value.tzinfo else value.replace(tzinfo=UTC)
+from airport.infrastructure.repositories.common import as_utc, commit_or_raise_conflict
 
 
 def _to_flight(model: FlightModel) -> Flight:
@@ -23,8 +17,8 @@ def _to_flight(model: FlightModel) -> Flight:
         origin_id=model.origin_id,
         destination_id=model.destination_id,
         airplane_id=model.airplane_id,
-        departure_time=_as_utc(model.departure_time),
-        arrival_time=_as_utc(model.arrival_time),
+        departure_time=as_utc(model.departure_time),
+        arrival_time=as_utc(model.arrival_time),
         price=model.price,
     )
 
@@ -150,6 +144,12 @@ class SqlTicketRepository:
             query = query.where(TicketModel.status == status.value)
         result = await self._session.scalars(
             query.order_by(TicketModel.id).limit(limit).offset(offset)
+        )
+        return [_to_ticket(model) for model in result]
+
+    async def get_many(self, ticket_ids: list[int]) -> list[Ticket]:
+        result = await self._session.scalars(
+            select(TicketModel).where(TicketModel.id.in_(ticket_ids)).order_by(TicketModel.id)
         )
         return [_to_ticket(model) for model in result]
 
