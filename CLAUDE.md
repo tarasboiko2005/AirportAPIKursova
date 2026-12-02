@@ -52,7 +52,7 @@
 src/airport/
 ├── domain/          # сутності, value objects, правила, винятки. НІЯКИХ імпортів FastAPI/SQLAlchemy/Stripe
 │   ├── geography/   # Country, Airport
-│   ├── fleet/       # Airline, Airplane
+│   ├── airlines/    # Airline, Airplane
 │   ├── flights/     # Flight, Ticket (місце не можна продати двічі)
 │   └── orders/      # Order (15-хв бронювання, переходи статусів), Payment
 ├── application/     # use-case-и (BookTickets, CancelOrder, PayOrder...), інтерфейси репозиторіїв/шлюзів
