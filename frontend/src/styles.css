@@ -153,7 +153,7 @@ select {
 
 .flight {
   display: grid;
-  grid-template-columns: 110px 1fr 100px;
+  grid-template-columns: 110px 1fr 140px;
   align-items: center;
   gap: 16px;
   padding: 14px 16px;
@@ -220,4 +220,138 @@ select {
   background: #fff;
   border: 1px dashed #b6c0cb;
   border-radius: 8px;
+}
+
+.button-link {
+  margin-top: 6px;
+  padding: 6px 12px;
+  color: #fff;
+  background: #1c5fd4;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.summary h2 {
+  margin: 0 0 4px;
+}
+
+.summary p {
+  margin: 0 0 16px;
+  color: #52606d;
+}
+
+.booking {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 24px;
+  align-items: start;
+}
+
+.seat-map {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #dde3ea;
+  border-radius: 8px;
+}
+
+.seat-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.row-number {
+  width: 24px;
+  text-align: right;
+  font-size: 13px;
+  color: #52606d;
+}
+
+.aisle {
+  width: 24px;
+}
+
+.seat,
+.seat-gap {
+  width: 36px;
+  height: 36px;
+}
+
+.seat {
+  padding: 0;
+  font-size: 14px;
+  color: #1f2933;
+  background: #e3f0e3;
+  border: 1px solid #8cc08c;
+}
+
+.seat.chosen {
+  color: #fff;
+  background: #1c5fd4;
+  border-color: #1c5fd4;
+}
+
+.seat.taken {
+  color: #9aa5b1;
+  background: #e4e7eb;
+  border-color: #cbd2d9;
+  cursor: not-allowed;
+}
+
+.legend {
+  font-size: 13px;
+  color: #52606d;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin: 0 4px 0 10px;
+  border-radius: 3px;
+  border: 1px solid #8cc08c;
+}
+
+.swatch.free {
+  background: #e3f0e3;
+}
+
+.swatch.chosen {
+  background: #1c5fd4;
+  border-color: #1c5fd4;
+}
+
+.swatch.taken {
+  background: #e4e7eb;
+  border-color: #cbd2d9;
+}
+
+.basket {
+  width: auto;
+}
+
+.total {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.timer {
+  font-size: 18px;
+}
+
+.status.booked {
+  color: #8a5a00;
+}
+
+.status.paid {
+  color: #1d7a3a;
+}
+
+.status.expired,
+.status.cancelled {
+  color: #8a1c1c;
 }
