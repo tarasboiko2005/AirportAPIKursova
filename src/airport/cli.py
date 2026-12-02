@@ -1,16 +1,16 @@
 import argparse
 import asyncio
 
-from airport.infrastructure.api_keys import create_api_key
+from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.base import engine, session_factory
 
 
 async def create_key(name: str) -> None:
     async with session_factory() as session:
-        record, key = await create_api_key(session, name)
+        client, key = await SqlApiClientRepository(session).create(name)
     await engine.dispose()
 
-    print(f"API key created for '{record.name}' (id={record.id}).")
+    print(f"API key created for '{client.name}' (id={client.id}).")
     print(f"Key: {key}")
     # The database keeps only the hash, so a lost key cannot be recovered, only replaced.
     print("Save it now: it is shown only once.")

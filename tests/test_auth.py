@@ -1,8 +1,8 @@
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from airport.infrastructure.api_keys import create_api_key, hash_key
+from airport.infrastructure.api_keys import SqlApiClientRepository, hash_key
 from airport.infrastructure.db.models import ApiKeyModel
 
 
@@ -20,7 +20,7 @@ async def test_wrong_key_returns_401(client: AsyncClient) -> None:
 
 
 async def test_valid_key_gives_access(client: AsyncClient, session: AsyncSession) -> None:
-    _, key = await create_api_key(session, "test-client")
+    _, key = await SqlApiClientRepository(session).create("test-client")
 
     response = await client.get("/countries", headers={"X-API-Key": key})
 
@@ -29,8 +29,10 @@ async def test_valid_key_gives_access(client: AsyncClient, session: AsyncSession
 
 
 async def test_disabled_key_returns_401(client: AsyncClient, session: AsyncSession) -> None:
-    record, key = await create_api_key(session, "old-client")
-    record.is_active = False
+    client_record, key = await SqlApiClientRepository(session).create("old-client")
+    await session.execute(
+        update(ApiKeyModel).where(ApiKeyModel.id == client_record.id).values(is_active=False)
+    )
     await session.commit()
 
     response = await client.get("/countries", headers={"X-API-Key": key})
@@ -39,7 +41,7 @@ async def test_disabled_key_returns_401(client: AsyncClient, session: AsyncSessi
 
 
 async def test_database_stores_only_the_hash(session: AsyncSession) -> None:
-    _, key = await create_api_key(session, "test-client")
+    _, key = await SqlApiClientRepository(session).create("test-client")
 
     stored = await session.scalar(select(ApiKeyModel.key_hash))
 

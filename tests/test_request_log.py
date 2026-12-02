@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from airport.api.dependencies import get_rate_limiter
-from airport.infrastructure.api_keys import create_api_key
+from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.models import ApiKeyModel, RequestLogModel
 from airport.infrastructure.rate_limit import RedisRateLimiter
 from airport.infrastructure.request_log import RequestLogWriter
@@ -104,7 +104,7 @@ async def test_health_checks_are_not_logged(client: AsyncClient, session: AsyncS
 async def test_each_client_is_logged_under_its_own_key_id(
     auth_client: AsyncClient, session: AsyncSession
 ) -> None:
-    other, other_key = await create_api_key(session, "other-client")
+    other, other_key = await SqlApiClientRepository(session).create("other-client")
     other_id = other.id  # read now: all_logs() expires the session's objects
 
     await auth_client.get("/countries")
