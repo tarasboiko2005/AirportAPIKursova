@@ -2,8 +2,9 @@ from collections.abc import AsyncIterator
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import APIKeyHeader
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from airport.application.airlines import AirlineService, AirplaneService
@@ -11,6 +12,7 @@ from airport.application.flights import FlightService, TicketService
 from airport.application.geography import AirportService, CountryService
 from airport.application.orders import OrderService
 from airport.application.payments import PaymentGateway, PaymentService
+from airport.application.rate_limit import RateLimiter
 from airport.application.weather import WeatherProvider, WeatherService
 from airport.config import get_settings
 from airport.domain.errors import ServiceUnavailableError
@@ -18,6 +20,7 @@ from airport.infrastructure.api_keys import find_active_key
 from airport.infrastructure.db.base import session_factory
 from airport.infrastructure.db.models import ApiKeyModel
 from airport.infrastructure.open_meteo import OpenMeteoGateway
+from airport.infrastructure.rate_limit import RedisRateLimiter
 from airport.infrastructure.repositories.airlines import SqlAirlineRepository, SqlAirplaneRepository
 from airport.infrastructure.repositories.flights import SqlFlightRepository, SqlTicketRepository
 from airport.infrastructure.repositories.geography import SqlAirportRepository, SqlCountryRepository
@@ -40,6 +43,7 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
 async def require_api_key(
+    request: Request,
     session: SessionDep,
     key: Annotated[str | None, Depends(api_key_header)],
 ) -> ApiKeyModel:
@@ -48,10 +52,34 @@ async def require_api_key(
     if record is None:
         # The same message for every failure, so it does not reveal which keys exist.
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
+    # The request log middleware reads this after the response is ready (the key itself is
+    # never stored, only its id).
+    request.state.api_key_id = record.id
     return record
 
 
 ApiKeyDep = Annotated[ApiKeyModel, Depends(require_api_key)]
+
+
+@lru_cache
+def get_rate_limiter() -> RateLimiter:
+    # Short timeouts: if Redis hangs, the limiter gives up quickly and lets the request through.
+    redis = Redis.from_url(get_settings().redis_url, socket_timeout=1, socket_connect_timeout=1)
+    return RedisRateLimiter(redis, limit=get_settings().rate_limit_per_minute)
+
+
+async def enforce_rate_limit(
+    api_key: ApiKeyDep, limiter: Annotated[RateLimiter, Depends(get_rate_limiter)]
+) -> None:
+    """Count the request against the client's limit. Runs after the key check, so only valid
+    keys are counted and a client cannot use up somebody else's allowance."""
+    result = await limiter.hit(api_key.id)
+    if not result.allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Rate limit exceeded",
+            headers={"Retry-After": str(result.retry_after)},
+        )
 
 
 # Services are built per request: they only wrap the request's database session.

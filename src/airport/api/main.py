@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 
 from airport.api.background import expire_orders_forever
-from airport.api.dependencies import require_api_key
+from airport.api.dependencies import enforce_rate_limit
 from airport.api.errors import register_error_handlers
 from airport.api.routers import (
     airlines,
@@ -37,8 +37,8 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(version.router)
 
-    # Every business router requires a valid X-API-Key.
-    protected = [Depends(require_api_key)]
+    # Every business router requires a valid X-API-Key and is rate limited per key.
+    protected = [Depends(enforce_rate_limit)]
     app.include_router(countries.router, dependencies=protected)
     app.include_router(airports.router, dependencies=protected)
     app.include_router(airlines.router, dependencies=protected)
