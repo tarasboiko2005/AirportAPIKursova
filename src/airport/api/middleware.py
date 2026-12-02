@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request, Response
 
-from airport.infrastructure.request_log import RequestLogWriter
+from airport.application.request_log import RequestLog
 
 logger = logging.getLogger(__name__)
 
@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 UNLOGGED_PATHS = {"/health"}
 
 
-def add_request_logging(app: FastAPI, writer: RequestLogWriter) -> None:
+def add_request_logging(app: FastAPI, writer: RequestLog) -> None:
     @app.middleware("http")
     async def log_request(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
