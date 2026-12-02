@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, func
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from airport.infrastructure.db.base import Base
@@ -35,3 +35,11 @@ class AirportModel(Base):
     country_id: Mapped[int] = mapped_column(ForeignKey("countries.id"))
     latitude: Mapped[float] = mapped_column(Float)
     longitude: Mapped[float] = mapped_column(Float)
+
+
+class AirlineModel(Base):
+    __tablename__ = "airlines"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(150))
+    iata_code: Mapped[str] = mapped_column(String(2), unique=True)
