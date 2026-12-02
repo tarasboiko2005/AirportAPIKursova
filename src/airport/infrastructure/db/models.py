@@ -78,3 +78,16 @@ class FlightModel(Base):
     departure_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     arrival_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+
+
+class TicketModel(Base):
+    __tablename__ = "tickets"
+    # The database itself guarantees a seat exists once per flight.
+    __table_args__ = (UniqueConstraint("flight_id", "seat"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # CASCADE: deleting a flight removes its tickets (the service forbids it if any are taken).
+    flight_id: Mapped[int] = mapped_column(ForeignKey("flights.id", ondelete="CASCADE"))
+    seat: Mapped[str] = mapped_column(String(5))
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    status: Mapped[str] = mapped_column(String(20), default="available")
