@@ -33,3 +33,19 @@ export function formatDuration(departureIso: string, arrivalIso: string): string
 export function formatPrice(price: string): string {
   return `$${price}`;
 }
+
+// Money is added as whole cents, because 0.1 + 0.2 is not 0.3 in floating point.
+export function priceToCents(price: string): number {
+  const [whole, fraction = ""] = price.split(".");
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0").slice(0, 2));
+}
+
+export function formatCents(cents: number): string {
+  return `$${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
+}
+
+export function formatCountdown(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}

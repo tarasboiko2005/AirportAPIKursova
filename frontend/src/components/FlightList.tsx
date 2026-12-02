@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import type { Airport, Flight } from "../api/types";
 import { formatDate, formatDuration, formatPrice, formatTime } from "../format";
 
@@ -45,6 +47,9 @@ export function FlightList({ flights, airports }: Props) {
             <div className="flight-price">
               <span className="price">{formatPrice(flight.price)}</span>
               <span className="per-seat">per seat</span>
+              <Link to={`/flights/${flight.id}`} className="button-link">
+                Select seats
+              </Link>
             </div>
           </li>
         );

@@ -22,3 +22,25 @@ export interface Flight {
   // The backend sends money as a string ("89.00") so no precision is lost on the way.
   price: string;
 }
+
+export type TicketStatus = "available" | "booked" | "sold";
+
+export interface Ticket {
+  id: number;
+  flight_id: number;
+  seat: string; // e.g. "12A": row number followed by a letter
+  price: string;
+  status: TicketStatus;
+}
+
+export type OrderStatus = "booked" | "paid" | "expired" | "cancelled";
+
+export interface Order {
+  id: number;
+  status: OrderStatus;
+  total_price: string;
+  created_at: string;
+  expires_at: string;
+  // Empty once the order is cancelled or expired: its seats were given back.
+  tickets: Ticket[];
+}
