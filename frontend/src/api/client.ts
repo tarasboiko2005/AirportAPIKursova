@@ -3,6 +3,9 @@
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
+// The chat WebSocket lives on the same server: http://host becomes ws://host, https becomes wss.
+export const ASSISTANT_URL = `${API_URL.replace(/^http/, "ws")}/ws/assistant`;
+
 export class ApiError extends Error {
   readonly status: number;
 
