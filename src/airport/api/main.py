@@ -15,6 +15,7 @@ from airport.api.routers import (
     flights,
     health,
     orders,
+    payments,
     tickets,
     version,
 )
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     app.include_router(flights.router, dependencies=protected)
     app.include_router(tickets.router, dependencies=protected)
     app.include_router(orders.router, dependencies=protected)
+    app.include_router(payments.router, dependencies=protected)
     return app
 
 

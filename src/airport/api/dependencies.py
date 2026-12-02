@@ -9,6 +9,9 @@ from airport.application.airlines import AirlineService, AirplaneService
 from airport.application.flights import FlightService, TicketService
 from airport.application.geography import AirportService, CountryService
 from airport.application.orders import OrderService
+from airport.application.payments import PaymentGateway, PaymentService
+from airport.config import get_settings
+from airport.domain.errors import ServiceUnavailableError
 from airport.infrastructure.api_keys import find_active_key
 from airport.infrastructure.db.base import session_factory
 from airport.infrastructure.db.models import ApiKeyModel
@@ -16,6 +19,8 @@ from airport.infrastructure.repositories.airlines import SqlAirlineRepository, S
 from airport.infrastructure.repositories.flights import SqlFlightRepository, SqlTicketRepository
 from airport.infrastructure.repositories.geography import SqlAirportRepository, SqlCountryRepository
 from airport.infrastructure.repositories.orders import SqlOrderRepository
+from airport.infrastructure.repositories.payments import SqlPaymentRepository
+from airport.infrastructure.stripe_gateway import StripeGateway
 
 # auto_error=False: by default FastAPI answers with its own error for a missing header,
 # but we want one consistent 401 for both "missing" and "wrong" keys.
@@ -98,3 +103,23 @@ def get_order_service(session: SessionDep) -> OrderService:
 
 
 OrderServiceDep = Annotated[OrderService, Depends(get_order_service)]
+
+
+def get_payment_gateway() -> PaymentGateway:
+    settings = get_settings()
+    if not settings.stripe_secret_key:
+        raise ServiceUnavailableError("Payments are not configured")
+    return StripeGateway(
+        settings.stripe_secret_key, settings.payment_success_url, settings.payment_cancel_url
+    )
+
+
+PaymentGatewayDep = Annotated[PaymentGateway, Depends(get_payment_gateway)]
+
+
+def get_payment_service(session: SessionDep, gateway: PaymentGatewayDep) -> PaymentService:
+    orders = OrderService(SqlOrderRepository(session), SqlTicketRepository(session))
+    return PaymentService(SqlPaymentRepository(session), orders, gateway)
+
+
+PaymentServiceDep = Annotated[PaymentService, Depends(get_payment_service)]
