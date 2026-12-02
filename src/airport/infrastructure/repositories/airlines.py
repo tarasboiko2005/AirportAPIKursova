@@ -1,8 +1,8 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from airport.domain.airlines.entities import Airline, Airplane
 from airport.domain.errors import NotFoundError
-from airport.domain.fleet.entities import Airline, Airplane
 from airport.infrastructure.db.models import AirlineModel, AirplaneModel
 from airport.infrastructure.repositories.common import commit_or_raise_conflict
 

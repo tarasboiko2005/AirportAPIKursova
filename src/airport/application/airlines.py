@@ -1,7 +1,7 @@
 from typing import Protocol
 
+from airport.domain.airlines.entities import Airline, Airplane
 from airport.domain.errors import NotFoundError
-from airport.domain.fleet.entities import Airline, Airplane
 
 
 class AirlineRepository(Protocol):
