@@ -28,10 +28,12 @@ class Settings(BaseSettings):
 
     # Empty means payments are not configured: the payment endpoints answer 503.
     stripe_secret_key: str = ""
-    # Stripe replaces {CHECKOUT_SESSION_ID}. Until the frontend exists, the user lands on
-    # Swagger and can copy session_id from the address bar into POST /payments/verify.
-    payment_success_url: str = "http://localhost:8000/docs?session_id={CHECKOUT_SESSION_ID}"
-    payment_cancel_url: str = "http://localhost:8000/docs?payment=cancelled"
+    # Where Stripe sends the customer after paying or cancelling: pages of the frontend.
+    # Stripe replaces {CHECKOUT_SESSION_ID} with the real session id.
+    payment_success_url: str = (
+        "http://localhost:5173/payment/success?session_id={CHECKOUT_SESSION_ID}"
+    )
+    payment_cancel_url: str = "http://localhost:5173/payment/cancelled"
 
     @property
     def cors_origin_list(self) -> list[str]:
