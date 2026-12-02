@@ -26,5 +26,38 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build: .
+    # Migrations run on every start, so a new migration only needs a container restart.
+    command: >
+      sh -c "alembic upgrade head &&
+      uvicorn airport.api.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir src"
+    ports:
+      - "8000:8000"
+    environment:
+      # Inside the compose network the services are reachable by their names, not localhost.
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-airport}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-airport}
+      REDIS_URL: redis://redis:6379/0
+      GIT_COMMIT: ${GIT_COMMIT:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # "docker compose up --watch" copies changed files into the container.
+    # uvicorn --reload then restarts the server by itself.
+    develop:
+      watch:
+        - action: sync
+          path: ./src
+          target: /app/src
+        - action: sync+restart
+          path: ./migrations
+          target: /app/migrations
+        - action: rebuild
+          path: ./pyproject.toml
+        - action: rebuild
+          path: ./uv.lock
+
 volumes:
   postgres_data:
