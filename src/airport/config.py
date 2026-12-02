@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://airport:airport@localhost:5432/airport"
     redis_url: str = "redis://localhost:6379/0"
     rate_limit_per_minute: int = 60
+    order_expiry_check_seconds: int = 60
     # Empty means "detect via git" (see airport.version).
     git_commit: str = ""
 
