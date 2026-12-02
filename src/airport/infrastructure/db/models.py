@@ -43,3 +43,13 @@ class AirlineModel(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(150))
     iata_code: Mapped[str] = mapped_column(String(2), unique=True)
+
+
+class AirplaneModel(Base):
+    __tablename__ = "airplanes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    registration: Mapped[str] = mapped_column(String(20), unique=True)
+    model: Mapped[str] = mapped_column(String(100))
+    airline_id: Mapped[int] = mapped_column(ForeignKey("airlines.id"))
+    seats_count: Mapped[int] = mapped_column(Integer)
