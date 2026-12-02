@@ -91,6 +91,10 @@ class TicketModel(Base):
     seat: Mapped[str] = mapped_column(String(5))
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     status: Mapped[str] = mapped_column(String(20), default="available")
+    # Set while the ticket belongs to a live order; cleared when the seat is released.
+    order_id: Mapped[int | None] = mapped_column(
+        ForeignKey("orders.id", name="fk_tickets_order_id_orders"), index=True
+    )
 
 
 class OrderModel(Base):
