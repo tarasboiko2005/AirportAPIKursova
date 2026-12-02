@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import type { Airport, Flight, Order, Ticket } from "../api/types";
 import { useKey } from "../auth/KeyContext";
+import { AirportWeather } from "../components/AirportWeather";
 import { FlightSummary } from "../components/FlightSummary";
 import { SeatMap } from "../components/SeatMap";
 import { formatCents, priceToCents } from "../format";
@@ -101,6 +102,13 @@ export function BookingPage() {
       <h1>Choose your seats</h1>
 
       {flight !== null && <FlightSummary flight={flight} airports={airports} />}
+
+      {flight !== null && airports.has(flight.origin_id) && airports.has(flight.destination_id) && (
+        <div className="weather-row">
+          <AirportWeather airport={airports.get(flight.origin_id)!} />
+          <AirportWeather airport={airports.get(flight.destination_id)!} />
+        </div>
+      )}
 
       {error !== null && (
         <p className="error" role="alert">

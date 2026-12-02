@@ -62,3 +62,15 @@ export interface VerifyResult {
   payment_status: PaymentStatus;
   order: Order;
 }
+
+export interface Weather {
+  airport_iata: string;
+  city: string;
+  temperature_c: number;
+  wind_speed_kmh: number;
+  weather_code: number;
+  // Text for the WMO weather code, e.g. "Overcast" (made by the backend).
+  description: string;
+  observed_at: string;
+  source: string;
+}
