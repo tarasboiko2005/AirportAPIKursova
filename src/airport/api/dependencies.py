@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -10,17 +11,20 @@ from airport.application.flights import FlightService, TicketService
 from airport.application.geography import AirportService, CountryService
 from airport.application.orders import OrderService
 from airport.application.payments import PaymentGateway, PaymentService
+from airport.application.weather import WeatherProvider, WeatherService
 from airport.config import get_settings
 from airport.domain.errors import ServiceUnavailableError
 from airport.infrastructure.api_keys import find_active_key
 from airport.infrastructure.db.base import session_factory
 from airport.infrastructure.db.models import ApiKeyModel
+from airport.infrastructure.open_meteo import OpenMeteoGateway
 from airport.infrastructure.repositories.airlines import SqlAirlineRepository, SqlAirplaneRepository
 from airport.infrastructure.repositories.flights import SqlFlightRepository, SqlTicketRepository
 from airport.infrastructure.repositories.geography import SqlAirportRepository, SqlCountryRepository
 from airport.infrastructure.repositories.orders import SqlOrderRepository
 from airport.infrastructure.repositories.payments import SqlPaymentRepository
 from airport.infrastructure.stripe_gateway import StripeGateway
+from airport.infrastructure.weather_cache import CachedWeatherProvider
 
 # auto_error=False: by default FastAPI answers with its own error for a missing header,
 # but we want one consistent 401 for both "missing" and "wrong" keys.
@@ -103,6 +107,21 @@ def get_order_service(session: SessionDep) -> OrderService:
 
 
 OrderServiceDep = Annotated[OrderService, Depends(get_order_service)]
+
+
+@lru_cache
+def get_weather_provider() -> WeatherProvider:
+    # One shared instance for the whole process, otherwise every request would get an empty cache.
+    return CachedWeatherProvider(OpenMeteoGateway(), get_settings().weather_cache_seconds)
+
+
+def get_weather_service(
+    session: SessionDep, provider: Annotated[WeatherProvider, Depends(get_weather_provider)]
+) -> WeatherService:
+    return WeatherService(SqlAirportRepository(session), provider)
+
+
+WeatherServiceDep = Annotated[WeatherService, Depends(get_weather_service)]
 
 
 def get_payment_gateway() -> PaymentGateway:
