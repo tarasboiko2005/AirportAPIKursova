@@ -7,8 +7,8 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from airport.application.orders import OrderService
-from airport.domain.errors import ConflictError
-from airport.domain.orders.entities import Order
+from airport.domain.errors import ConflictError, NotFoundError
+from airport.domain.orders.entities import Order, OrderStatus
 from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.models import OrderModel, TicketModel
 from airport.infrastructure.repositories.flights import SqlTicketRepository
@@ -185,3 +185,97 @@ async def test_orders_require_a_key(client: AsyncClient) -> None:
     assert (await client.post("/orders", json={"ticket_ids": [1]})).status_code == 401
     assert (await client.get("/orders/1")).status_code == 401
     assert (await client.delete("/orders/1")).status_code == 401
+
+
+async def test_stale_close_does_not_overwrite_a_newer_booking(
+    auth_client: AsyncClient, session: AsyncSession
+) -> None:
+    """Two closers race: one copy of order A was read while it was still 'booked', but by the
+    time it is saved, A was cancelled and the same seat is booked by order B."""
+    tickets = await create_flight_with_tickets(auth_client)
+    ticket_id = tickets[0]["id"]
+    order_a = (await book(auth_client, [ticket_id])).json()
+    repository = SqlOrderRepository(session)
+
+    stale_a = await repository.get(order_a["id"])
+    assert stale_a is not None
+    stale_a.expire(datetime.now(UTC) + timedelta(minutes=20))  # the sweep decides A is overdue
+
+    assert (await auth_client.delete(f"/orders/{order_a['id']}")).status_code == 200
+    order_b = (await book(auth_client, [ticket_id])).json()  # same seat, new owner
+
+    with pytest.raises(ConflictError):
+        await repository.save(stale_a)
+
+    seat = (
+        await session.execute(
+            select(TicketModel.status, TicketModel.order_id).where(TicketModel.id == ticket_id)
+        )
+    ).one()
+    assert seat == ("booked", order_b["id"])
+    status_a = await session.scalar(select(OrderModel.status).where(OrderModel.id == order_a["id"]))
+    assert status_a == "cancelled"
+
+
+async def test_saving_a_missing_order_is_not_found(session: AsyncSession) -> None:
+    ghost = Order(
+        id=999,
+        api_key_id=1,
+        tickets=[],
+        total_price=Decimal("0"),
+        created_at=datetime.now(UTC),
+        expires_at=datetime.now(UTC),
+        status=OrderStatus.CANCELLED,
+    )
+
+    with pytest.raises(NotFoundError):
+        await SqlOrderRepository(session).save(ghost)
+
+
+class ConflictingOrders:
+    """Order storage where somebody else always closes the order before we can save."""
+
+    def __init__(self, stored: Order, overdue: list[Order]) -> None:
+        self._stored = stored
+        self._overdue = overdue
+
+    async def get(self, order_id: int) -> Order | None:
+        return self._stored
+
+    async def list_overdue(self, now: datetime) -> list[Order]:
+        return self._overdue
+
+    async def save(self, order: Order) -> None:
+        raise ConflictError("closed by another request")
+
+
+def make_order(status: OrderStatus, order_id: int = 1) -> Order:
+    past = datetime.now(UTC) - timedelta(minutes=30)
+    return Order(
+        id=order_id,
+        api_key_id=7,
+        tickets=[],
+        total_price=Decimal("0"),
+        created_at=past,
+        expires_at=past + timedelta(minutes=15),
+        status=status,
+    )
+
+
+async def test_lazy_expiry_returns_the_stored_order_when_someone_closed_it_first() -> None:
+    paid_meanwhile = make_order(OrderStatus.PAID)
+    storage = ConflictingOrders(stored=paid_meanwhile, overdue=[])
+    service = OrderService(storage, tickets=None)  # type: ignore[arg-type]
+
+    # The copy we loaded looks overdue, but the stored order is already paid: that one wins.
+    stale = make_order(OrderStatus.BOOKED)
+    assert await service._expire_if_overdue(stale) is paid_meanwhile
+
+
+async def test_sweep_skips_orders_closed_by_someone_else() -> None:
+    storage = ConflictingOrders(
+        stored=make_order(OrderStatus.PAID), overdue=[make_order(OrderStatus.BOOKED)]
+    )
+    service = OrderService(storage, tickets=None)  # type: ignore[arg-type]
+
+    assert await service.expire_overdue() == 0
