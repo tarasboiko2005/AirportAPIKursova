@@ -1,5 +1,10 @@
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI
 
+from airport.api.background import expire_orders_forever
 from airport.api.dependencies import require_api_key
 from airport.api.errors import register_error_handlers
 from airport.api.routers import (
@@ -9,13 +14,22 @@ from airport.api.routers import (
     countries,
     flights,
     health,
+    orders,
     tickets,
     version,
 )
+from airport.config import get_settings
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    task = asyncio.create_task(expire_orders_forever(get_settings().order_expiry_check_seconds))
+    yield
+    task.cancel()
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Airport API")
+    app = FastAPI(title="Airport API", lifespan=lifespan)
     register_error_handlers(app)
     # Service routers are mounted without the API key check.
     app.include_router(health.router)
@@ -29,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(airplanes.router, dependencies=protected)
     app.include_router(flights.router, dependencies=protected)
     app.include_router(tickets.router, dependencies=protected)
+    app.include_router(orders.router, dependencies=protected)
     return app
 
 

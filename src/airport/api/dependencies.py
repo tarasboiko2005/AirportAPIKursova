@@ -8,12 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from airport.application.airlines import AirlineService, AirplaneService
 from airport.application.flights import FlightService, TicketService
 from airport.application.geography import AirportService, CountryService
+from airport.application.orders import OrderService
 from airport.infrastructure.api_keys import find_active_key
 from airport.infrastructure.db.base import session_factory
 from airport.infrastructure.db.models import ApiKeyModel
 from airport.infrastructure.repositories.airlines import SqlAirlineRepository, SqlAirplaneRepository
 from airport.infrastructure.repositories.flights import SqlFlightRepository, SqlTicketRepository
 from airport.infrastructure.repositories.geography import SqlAirportRepository, SqlCountryRepository
+from airport.infrastructure.repositories.orders import SqlOrderRepository
 
 # auto_error=False: by default FastAPI answers with its own error for a missing header,
 # but we want one consistent 401 for both "missing" and "wrong" keys.
@@ -89,3 +91,10 @@ def get_ticket_service(session: SessionDep) -> TicketService:
 
 
 TicketServiceDep = Annotated[TicketService, Depends(get_ticket_service)]
+
+
+def get_order_service(session: SessionDep) -> OrderService:
+    return OrderService(SqlOrderRepository(session), SqlTicketRepository(session))
+
+
+OrderServiceDep = Annotated[OrderService, Depends(get_order_service)]
