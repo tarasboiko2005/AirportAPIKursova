@@ -82,6 +82,11 @@ class SqlAirportRepository:
         model = await self._session.get(AirportModel, airport_id)
         return _to_airport(model) if model else None
 
+    async def get_by_iata(self, iata_code: str) -> Airport | None:
+        query = select(AirportModel).where(AirportModel.iata_code == iata_code)
+        model = await self._session.scalar(query)
+        return _to_airport(model) if model else None
+
     async def list_all(self, limit: int, offset: int) -> list[Airport]:
         query = select(AirportModel).order_by(AirportModel.id).limit(limit).offset(offset)
         result = await self._session.scalars(query)
