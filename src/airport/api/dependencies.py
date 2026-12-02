@@ -6,11 +6,13 @@ from fastapi.security import APIKeyHeader
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from airport.application.airlines import AirlineService, AirplaneService
+from airport.application.flights import FlightService, TicketService
 from airport.application.geography import AirportService, CountryService
 from airport.infrastructure.api_keys import find_active_key
 from airport.infrastructure.db.base import session_factory
 from airport.infrastructure.db.models import ApiKeyModel
 from airport.infrastructure.repositories.airlines import SqlAirlineRepository, SqlAirplaneRepository
+from airport.infrastructure.repositories.flights import SqlFlightRepository, SqlTicketRepository
 from airport.infrastructure.repositories.geography import SqlAirportRepository, SqlCountryRepository
 
 # auto_error=False: by default FastAPI answers with its own error for a missing header,
@@ -68,3 +70,22 @@ def get_airplane_service(session: SessionDep) -> AirplaneService:
 
 
 AirplaneServiceDep = Annotated[AirplaneService, Depends(get_airplane_service)]
+
+
+def get_flight_service(session: SessionDep) -> FlightService:
+    return FlightService(
+        SqlFlightRepository(session),
+        SqlTicketRepository(session),
+        SqlAirportRepository(session),
+        SqlAirplaneRepository(session),
+    )
+
+
+FlightServiceDep = Annotated[FlightService, Depends(get_flight_service)]
+
+
+def get_ticket_service(session: SessionDep) -> TicketService:
+    return TicketService(SqlTicketRepository(session))
+
+
+TicketServiceDep = Annotated[TicketService, Depends(get_ticket_service)]

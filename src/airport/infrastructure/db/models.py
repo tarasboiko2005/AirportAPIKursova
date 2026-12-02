@@ -1,6 +1,17 @@
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, func
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from airport.infrastructure.db.base import Base
@@ -53,3 +64,30 @@ class AirplaneModel(Base):
     model: Mapped[str] = mapped_column(String(100))
     airline_id: Mapped[int] = mapped_column(ForeignKey("airlines.id"))
     seats_count: Mapped[int] = mapped_column(Integer)
+
+
+class FlightModel(Base):
+    __tablename__ = "flights"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    flight_number: Mapped[str] = mapped_column(String(10))
+    origin_id: Mapped[int] = mapped_column(ForeignKey("airports.id"))
+    destination_id: Mapped[int] = mapped_column(ForeignKey("airports.id"))
+    airplane_id: Mapped[int] = mapped_column(ForeignKey("airplanes.id"))
+    # Searches are by departure date, so this column gets an index.
+    departure_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    arrival_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+
+
+class TicketModel(Base):
+    __tablename__ = "tickets"
+    # The database itself guarantees a seat exists once per flight.
+    __table_args__ = (UniqueConstraint("flight_id", "seat"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # CASCADE: deleting a flight removes its tickets (the service forbids it if any are taken).
+    flight_id: Mapped[int] = mapped_column(ForeignKey("flights.id", ondelete="CASCADE"))
+    seat: Mapped[str] = mapped_column(String(5))
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    status: Mapped[str] = mapped_column(String(20), default="available")
