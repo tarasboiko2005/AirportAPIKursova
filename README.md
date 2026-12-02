@@ -35,6 +35,8 @@ Copy `backend/.env.example` to `backend/.env` and fill in the secrets first. Tes
 weather and the orders of the connected client. It cannot book, pay or cancel anything. A
 WebSocket is not part of the OpenAPI description, so the protocol is documented here.
 
+The website has an "Ask the assistant" button in the corner that uses it.
+
 Set `GEMINI_API_KEY` in `backend/.env` (and optionally `GEMINI_MODEL`, default
 `gemini-2.5-flash`). Without a key the chat answers that the assistant is not configured.
 
