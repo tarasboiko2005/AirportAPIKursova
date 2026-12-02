@@ -8,3 +8,7 @@ class NotFoundError(DomainError):
 
 class ConflictError(DomainError):
     """The operation conflicts with existing data (duplicate, entity in use, seat taken)."""
+
+
+class InvalidValueError(DomainError):
+    """A business rule on the data is broken (e.g. arrival before departure)."""
