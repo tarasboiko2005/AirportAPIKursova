@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets (шаблон .env.example лишається в репозиторії)
+.env
+.env.*
+!.env.example
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Database dumps and local DB files
+*.sql
+*.dump
+*.sqlite3
+*.db
+
+# Frontend (етап 10)
+node_modules/
+frontend/dist/
+
+# Claude Code local settings
+.claude/settings.local.json
