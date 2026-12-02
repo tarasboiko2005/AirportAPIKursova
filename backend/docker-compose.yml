@@ -1,3 +1,7 @@
+# Fixed project name: the folder is now called "backend", but the existing database volume
+# belongs to the project that was started from the repository root.
+name: airportapikursova
+
 services:
   postgres:
     image: postgres:16

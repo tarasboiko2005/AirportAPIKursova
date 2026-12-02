@@ -35,7 +35,7 @@ Thumbs.db
 *.sqlite3
 *.db
 
-# Frontend (added later)
+# Frontend (frontend/)
 node_modules/
 frontend/dist/
 
