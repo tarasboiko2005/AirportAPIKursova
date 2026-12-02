@@ -107,3 +107,15 @@ class OrderModel(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # Stored at booking time: a cancelled order no longer owns tickets to sum up.
     total_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+
+
+class PaymentModel(Base):
+    __tablename__ = "payments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
+    # Unique: verify looks the payment up by this id, so it must point to exactly one row.
+    stripe_session_id: Mapped[str] = mapped_column(String(255), unique=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    status: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
