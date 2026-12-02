@@ -78,7 +78,54 @@ npm install
 npm run dev                                       # http://localhost:5173
 ```
 
-Copy `backend/.env.example` to `backend/.env` and fill in the secrets first. Tests: `cd backend; uv run pytest`.
+Copy `backend/.env.example` to `backend/.env` and fill in the secrets first. To run the API in a
+container too: `docker compose up -d --build` (then
+`docker compose exec api python -m airport.cli create-key my-key`).
+
+## Configuration
+
+Everything comes from environment variables or `backend/.env`; nothing is hardcoded.
+
+| Variable | Meaning |
+| --- | --- |
+| `DATABASE_URL`, `REDIS_URL` | PostgreSQL and Redis connections |
+| `RATE_LIMIT_PER_MINUTE` | requests per key per minute (default 60) |
+| `ORDER_EXPIRY_CHECK_SECONDS` | how often the background task closes overdue orders |
+| `WEATHER_CACHE_SECONDS` | how long a weather answer is cached (default 600) |
+| `CORS_ORIGINS` | websites allowed to call the API from a browser |
+| `STRIPE_SECRET_KEY` | test-mode key only (`sk_test_...`); a live key stops the app at startup |
+| `PAYMENT_SUCCESS_URL`, `PAYMENT_CANCEL_URL` | where Stripe sends the customer afterwards |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | the chat assistant |
+| `GIT_COMMIT` | git hash shown by `/version` (detected automatically when empty) |
+
+Secrets live only in `backend/.env`, which is git-ignored.
+
+## Project layout
+
+```
+backend/src/airport/
+  domain/          entities and rules (orders, tickets...), no framework imports
+  application/     services (OrderService, FlightService...) and the interfaces they need
+  infrastructure/  PostgreSQL, Redis, Stripe, Open-Meteo, Gemini, API keys, request log
+  api/             FastAPI routers, request/response schemas, key check, app startup
+frontend/          React + Vite + TypeScript website
+docs/              notes for the project defense
+```
+
+Dependencies point one way: `api` uses `application`, which uses `domain`; `infrastructure`
+implements the interfaces declared in `application`. `backend/tests/test_architecture.py` fails
+if a layer imports something it should not.
+
+## Tests and checks
+
+```powershell
+cd backend
+uv run pytest                      # no network: Stripe, Open-Meteo and Gemini are replaced by fakes
+uv run ruff check . ; uv run ruff format --check .
+
+cd ../frontend
+npm run build                      # type check + production build
+```
 
 ## AI assistant (WebSocket)
 
