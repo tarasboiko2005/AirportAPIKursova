@@ -23,7 +23,7 @@ def _to_flight(model: FlightModel) -> Flight:
     )
 
 
-def _to_ticket(model: TicketModel) -> Ticket:
+def to_ticket(model: TicketModel) -> Ticket:
     return Ticket(
         id=model.id,
         flight_id=model.flight_id,
@@ -134,7 +134,7 @@ class SqlTicketRepository:
 
     async def get(self, ticket_id: int) -> Ticket | None:
         model = await self._session.get(TicketModel, ticket_id)
-        return _to_ticket(model) if model else None
+        return to_ticket(model) if model else None
 
     async def list_for_flight(
         self, flight_id: int, status: TicketStatus | None, limit: int, offset: int
@@ -145,13 +145,13 @@ class SqlTicketRepository:
         result = await self._session.scalars(
             query.order_by(TicketModel.id).limit(limit).offset(offset)
         )
-        return [_to_ticket(model) for model in result]
+        return [to_ticket(model) for model in result]
 
     async def get_many(self, ticket_ids: list[int]) -> list[Ticket]:
         result = await self._session.scalars(
             select(TicketModel).where(TicketModel.id.in_(ticket_ids)).order_by(TicketModel.id)
         )
-        return [_to_ticket(model) for model in result]
+        return [to_ticket(model) for model in result]
 
     async def count_not_available(self, flight_id: int) -> int:
         query = select(func.count(TicketModel.id)).where(
