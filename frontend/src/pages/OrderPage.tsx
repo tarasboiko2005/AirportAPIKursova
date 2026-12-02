@@ -4,21 +4,16 @@ import { Link, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import type { Airport, CheckoutSession, Flight, Order } from "../api/types";
 import { useKey } from "../auth/KeyContext";
+import { CancelOrderButton } from "../components/CancelOrderButton";
 import { FlightSummary } from "../components/FlightSummary";
 import { formatCountdown, formatPrice } from "../format";
 import { useCountdown } from "../hooks/useCountdown";
+import { STATUS_TEXT } from "../orderStatus";
 import { rememberPayingOrder } from "../pendingOrder";
 
 function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : "Something went wrong.";
 }
-
-const STATUS_TEXT: Record<Order["status"], string> = {
-  booked: "Waiting for payment",
-  paid: "Paid",
-  expired: "Expired",
-  cancelled: "Cancelled",
-};
 
 export function OrderPage() {
   const { orderId } = useParams();
@@ -114,8 +109,12 @@ export function OrderPage() {
                 <button type="button" onClick={handlePay} disabled={paying}>
                   {paying ? "Opening Stripe…" : "Pay now"}
                 </button>
+                <CancelOrderButton orderId={order.id} onCancelled={setOrder} />
                 <p className="hint">Test mode: use the card 4242 4242 4242 4242, any future date and CVC.</p>
               </>
+            )}
+            {order.status === "cancelled" && (
+              <p className="hint">This order was cancelled and its seats were released.</p>
             )}
             {order.status === "paid" && <p className="hint">Thank you! Your seats are confirmed.</p>}
             {order.status === "expired" && (

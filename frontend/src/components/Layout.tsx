@@ -11,6 +11,7 @@ export function Layout() {
           <NavLink to="/" end>
             Flights
           </NavLink>
+          <NavLink to="/orders">My orders</NavLink>
         </nav>
         <Link to="/key" className="header-key">
           Change key
