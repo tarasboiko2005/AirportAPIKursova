@@ -165,6 +165,9 @@ tests/  migrations/  docs/  deploy/
 ```powershell
 uv sync                                   # встановити залежності
 docker compose up -d                      # Postgres + Redis
+docker compose up -d --build              # Postgres + Redis + API в контейнері (http://localhost:8000/docs)
+docker compose watch                      # змінені файли копіюються в контейнер, uvicorn --reload перезапускає API
+docker compose exec api python -m airport.cli create-key my-key   # ключ API з контейнера
 uv run alembic upgrade head               # міграції
 uv run uvicorn airport.api.main:app --reload
 uv run pytest
