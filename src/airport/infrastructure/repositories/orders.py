@@ -94,17 +94,27 @@ class SqlOrderRepository:
         return await self._build_orders(models)
 
     async def save(self, order: Order) -> None:
+        # Every status change starts from 'booked', so the UPDATE only matches while nobody has
+        # closed the order yet. Two requests closing the same order cannot both win.
         order_updated = await self._session.execute(
-            update(OrderModel).where(OrderModel.id == order.id).values(status=order.status.value)
+            update(OrderModel)
+            .where(OrderModel.id == order.id, OrderModel.status == OrderStatus.BOOKED.value)
+            .values(status=order.status.value)
         )
         if order_updated.rowcount == 0:
-            raise NotFoundError(f"Order {order.id} not found")
+            await self._session.rollback()
+            if await self._session.get(OrderModel, order.id) is None:
+                raise NotFoundError(f"Order {order.id} not found")
+            raise ConflictError(f"Order {order.id} was changed by another request")
+
         for ticket in order.tickets:
             # A released seat is no longer linked to the order, so another order can take it.
+            # order_id in WHERE: only touch seats that still belong to this order, never ones
+            # that were released and booked again by somebody else.
             still_owned = ticket.status in (TicketStatus.BOOKED, TicketStatus.SOLD)
             await self._session.execute(
                 update(TicketModel)
-                .where(TicketModel.id == ticket.id)
+                .where(TicketModel.id == ticket.id, TicketModel.order_id == order.id)
                 .values(status=ticket.status.value, order_id=order.id if still_owned else None)
             )
         await self._session.commit()
