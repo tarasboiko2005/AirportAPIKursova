@@ -279,3 +279,61 @@ async def test_sweep_skips_orders_closed_by_someone_else() -> None:
     service = OrderService(storage, tickets=None)  # type: ignore[arg-type]
 
     assert await service.expire_overdue() == 0
+
+
+async def seat_state(session: AsyncSession, ticket_id: int) -> tuple[str, int | None]:
+    row = (
+        await session.execute(
+            select(TicketModel.status, TicketModel.order_id).where(TicketModel.id == ticket_id)
+        )
+    ).one()
+    return row[0], row[1]
+
+
+async def load_two_copies(
+    auth_client: AsyncClient, session: AsyncSession
+) -> tuple[int, int, Order, Order]:
+    """Two requests read the same 'booked' order before either of them has saved."""
+    tickets = await create_flight_with_tickets(auth_client)
+    order = (await book(auth_client, [tickets[0]["id"]])).json()
+    repository = SqlOrderRepository(session)
+    first = await repository.get(order["id"])
+    second = await repository.get(order["id"])
+    assert first is not None and second is not None
+    return tickets[0]["id"], order["id"], first, second
+
+
+async def test_pay_after_a_concurrent_cancel_is_rejected(
+    auth_client: AsyncClient, session: AsyncSession
+) -> None:
+    ticket_id, order_id, cancelling, paying = await load_two_copies(auth_client, session)
+    repository = SqlOrderRepository(session)
+
+    cancelling.cancel()
+    await repository.save(cancelling)
+    paying.pay(datetime.now(UTC))  # decided on the old data: the order still looked 'booked'
+
+    with pytest.raises(ConflictError):
+        await repository.save(paying)
+
+    assert await seat_state(session, ticket_id) == ("available", None)  # not sold
+    status = await session.scalar(select(OrderModel.status).where(OrderModel.id == order_id))
+    assert status == "cancelled"
+
+
+async def test_cancel_after_a_concurrent_pay_is_rejected(
+    auth_client: AsyncClient, session: AsyncSession
+) -> None:
+    ticket_id, order_id, cancelling, paying = await load_two_copies(auth_client, session)
+    repository = SqlOrderRepository(session)
+
+    paying.pay(datetime.now(UTC))
+    await repository.save(paying)
+    cancelling.cancel()
+
+    with pytest.raises(ConflictError):
+        await repository.save(cancelling)
+
+    assert await seat_state(session, ticket_id) == ("sold", order_id)  # still paid for
+    status = await session.scalar(select(OrderModel.status).where(OrderModel.id == order_id))
+    assert status == "paid"
