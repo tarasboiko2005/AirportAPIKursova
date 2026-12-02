@@ -1,5 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router";
 
+import { AssistantWidget } from "./AssistantWidget";
+
 export function Layout() {
   return (
     <>
@@ -20,6 +22,7 @@ export function Layout() {
       <main className="page">
         <Outlet />
       </main>
+      <AssistantWidget />
     </>
   );
 }
