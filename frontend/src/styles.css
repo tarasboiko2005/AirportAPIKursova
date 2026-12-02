@@ -383,3 +383,29 @@ button.danger {
   align-items: center;
   gap: 12px;
 }
+
+.weather-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.card.weather {
+  width: 260px;
+  gap: 2px;
+}
+
+.weather h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.weather p {
+  margin: 0;
+}
+
+.temperature {
+  font-size: 28px;
+  font-weight: 700;
+}
