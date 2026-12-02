@@ -37,9 +37,10 @@ class OrderService:
 
     async def expire_overdue(self) -> int:
         """Close every overdue order and free its seats. Used by the background task."""
-        overdue = await self._orders.list_overdue(datetime.now(UTC))
+        now = datetime.now(UTC)
+        overdue = await self._orders.list_overdue(now)
         for order in overdue:
-            order.expire(datetime.now(UTC))
+            order.expire(now)
             await self._orders.save(order)
         return len(overdue)
 
