@@ -91,3 +91,15 @@ class TicketModel(Base):
     seat: Mapped[str] = mapped_column(String(5))
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     status: Mapped[str] = mapped_column(String(20), default="available")
+
+
+class OrderModel(Base):
+    __tablename__ = "orders"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    api_key_id: Mapped[int] = mapped_column(ForeignKey("api_keys.id"), index=True)
+    status: Mapped[str] = mapped_column(String(20), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Stored at booking time: a cancelled order no longer owns tickets to sum up.
+    total_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
