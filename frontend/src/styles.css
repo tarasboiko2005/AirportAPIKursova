@@ -355,3 +355,31 @@ select {
 .status.cancelled {
   color: #8a1c1c;
 }
+
+button.danger {
+  background: #b42318;
+}
+
+.orders {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card.order {
+  width: auto;
+}
+
+.order-head {
+  display: flex;
+  justify-content: space-between;
+}
+
+.order-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
