@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from typing import Protocol
 
 from airport.application.flights import TicketRepository
-from airport.domain.errors import InvalidValueError, NotFoundError
+from airport.domain.errors import ConflictError, InvalidValueError, NotFoundError
 from airport.domain.orders.entities import Order, OrderStatus
 
 
@@ -20,7 +20,11 @@ class OrderRepository(Protocol):
         ...
 
     async def save(self, order: Order) -> None:
-        """Persist the order status together with the status of its tickets."""
+        """Persist the order status together with the status of its tickets.
+
+        Raises ConflictError if the order is no longer 'booked' in the storage, i.e. another
+        request has already closed it.
+        """
         ...
 
 
@@ -37,18 +41,31 @@ class OrderService:
 
     async def _expire_if_overdue(self, order: Order) -> Order:
         # Lazy expiry: an order is closed the first time anybody looks at it after its deadline.
-        if order.expire(datetime.now(UTC)):
+        if not order.expire(datetime.now(UTC)):
+            return order
+        try:
             await self._save(order)
+        except ConflictError:
+            # Another request closed it first (paid, cancelled or expired). Its result is the
+            # truth now, so return the stored order instead of our stale copy.
+            current = await self._orders.get(order.id)
+            if current is None:
+                raise NotFoundError(f"Order {order.id} not found") from None
+            return current
         return order
 
     async def expire_overdue(self) -> int:
         """Close every overdue order and free its seats. Used by the background task."""
         now = datetime.now(UTC)
-        overdue = await self._orders.list_overdue(now)
-        for order in overdue:
+        closed = 0
+        for order in await self._orders.list_overdue(now):
             order.expire(now)
-            await self._save(order)
-        return len(overdue)
+            try:
+                await self._save(order)
+            except ConflictError:
+                continue  # somebody else closed it between our read and our write
+            closed += 1
+        return closed
 
     async def create(self, api_key_id: int, ticket_ids: list[int]) -> Order:
         if len(set(ticket_ids)) != len(ticket_ids):
