@@ -114,7 +114,7 @@ tests/  migrations/  docs/  deploy/
 - Усі коментарі й docstring-и в коді та конфігах (`.py`, `.yml`, `.toml`, `.ini`, `.env.example`, `.gitignore`) пиши **лише англійською**, без української. Українська дозволена тільки в документації (`CLAUDE.md`, `docs/`, README).
 - Секрети лише в `.env` (є `.env.example` без значень). `.env` у `.gitignore` з першого коміту.
 - Stripe: тільки ключі `sk_test_…`. Якщо побачиш ключ без `test`, зупинись і попередь мене.
-- Міграції через Alembic, одна міграція на логічну зміну схеми.
+- Міграції через Alembic, одна міграція на логічну зміну схеми. Міграції нумеруються: `alembic revision --autogenerate --rev-id 002 -m "add airports table"` дає файл `002_add_airports_table.py` (001, 002, 003…, без випадкових хешів).
 
 ## 7. Git: правила для Claude
 
