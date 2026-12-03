@@ -29,6 +29,7 @@ from airport.api.routers import (
 from airport.config import get_settings
 from airport.infrastructure.db.base import session_factory
 from airport.infrastructure.request_log import RequestLogWriter
+from airport.version import APP_VERSION
 
 
 @asynccontextmanager
@@ -42,7 +43,8 @@ def create_app(
     log_session_factory: async_sessionmaker[AsyncSession] = session_factory,
     cors_origins: list[str] | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="Airport API", lifespan=lifespan)
+    # The same version as /version, so Swagger does not show a different number.
+    app = FastAPI(title="Airport API", version=APP_VERSION, lifespan=lifespan)
     register_error_handlers(app)
     add_request_logging(app, RequestLogWriter(log_session_factory))
     add_rate_limit_headers(app)
