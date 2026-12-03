@@ -142,7 +142,8 @@ backend/src/airport/
   infrastructure/  PostgreSQL, Redis, Stripe, Open-Meteo, Gemini, API keys, request log
   api/             FastAPI routers, request/response schemas, key check, app startup
 frontend/          React + Vite + TypeScript website
-docs/              defense notes, api-examples.md (curl and PowerShell requests)
+deploy/            production compose file, Nginx templates, deploy.sh
+docs/              defense notes, api-examples.md, deploy.md (server set-up)
 ```
 
 Dependencies point one way: `api` uses `application`, which uses `domain`; `infrastructure`
@@ -189,7 +190,7 @@ implementations at startup and hands them to the services (`api/dependencies.py`
 ```mermaid
 flowchart TB
     client(["Client"])
-    nginx["Nginx, planned<br/>HTTPS, api.your-domain"]
+    nginx["Nginx<br/>HTTPS, api.your-domain"]
 
     subgraph fastapi["FastAPI (uvicorn)"]
         cors["CORS"]
@@ -209,17 +210,33 @@ flowchart TB
     key -. "key hash lookup" .-> postgres
     service -- "data" --> postgres
 
-    classDef planned stroke-dasharray: 5 5
-    class nginx planned
 ```
 
-*Request path. **Nginx and HTTPS are the target set-up and will exist only after the deployment
-(stage 12): the dashed box is not running yet.** Today, on a development machine, the client
-talks to uvicorn directly (`http://localhost:8000`). Inside FastAPI the order is real: CORS is the
+*Request path. On the server Nginx terminates HTTPS and passes requests to uvicorn on
+`127.0.0.1:8000` (see [docs/deploy.md](docs/deploy.md)); on a development machine the client talks
+to uvicorn directly (`http://localhost:8000`). Inside FastAPI the order is real: CORS is the
 outermost layer (so even `401` and `429` answers carry CORS headers), the request ID layer gives the request its
 id (and puts it into the `X-Request-ID` header of the answer), the request log writes its
 row to PostgreSQL when the answer is ready, and the key check runs before the rate limit, so only valid keys are
 counted. `/health`, `/health/ready` and `/version` skip the key check and the limit.*
+
+## Deployment
+
+The production set-up is in `deploy/` and described step by step in
+[docs/deploy.md](docs/deploy.md) (Ubuntu server, Docker, Nginx, Let's Encrypt, PowerShell + ssh):
+
+- `deploy/docker-compose.prod.yml`: PostgreSQL, Redis and the API with memory limits; PostgreSQL
+  and Redis publish no ports and the API listens on `127.0.0.1:8000` only; one uvicorn worker
+  with `--proxy-headers`.
+- `deploy/nginx/*.conf.template`: Nginx sites for `api.` (proxy, including the WebSocket) and
+  `app.` (the built website as static files). The domains come from the variables `API_DOMAIN`
+  and `APP_DOMAIN` through `envsubst`, nothing is hard-coded.
+- `deploy/deploy.sh`: builds and starts the stack with `GIT_COMMIT` set, then checks
+  `/health/ready` and that `/version` shows a real commit.
+- `deploy/production.env.example`: placeholders for `backend/.env`, which is created by hand on
+  the server and never committed.
+- The website is built on the developer's computer with `VITE_API_URL=https://api.<domain>` and
+  copied to the server; it is not built there.
 
 ## Tests and checks
 
