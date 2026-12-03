@@ -22,6 +22,7 @@ from airport.api.routers import (
     orders,
     payments,
     tickets,
+    usage,
     version,
     weather,
 )
@@ -83,6 +84,7 @@ def create_app(
     app.include_router(orders.router, dependencies=protected)
     app.include_router(payments.router, dependencies=protected)
     app.include_router(weather.router, dependencies=protected)
+    app.include_router(usage.router, dependencies=protected)
     return app
 
 

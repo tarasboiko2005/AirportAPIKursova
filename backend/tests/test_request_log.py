@@ -126,3 +126,22 @@ async def test_a_failing_log_write_does_not_break_the_response(
     response = await auth_client.get("/countries")
 
     assert response.status_code == 200
+
+
+async def test_the_route_template_is_logged_instead_of_the_concrete_id(
+    auth_client: AsyncClient, session: AsyncSession
+) -> None:
+    await auth_client.get("/countries/7")
+    await auth_client.get("/countries/8")
+
+    first, second = await all_logs(session)
+    assert first.path == "/countries/7"
+    assert first.route == second.route == "/countries/{country_id}"
+
+
+async def test_an_unknown_url_has_no_route(auth_client: AsyncClient, session: AsyncSession) -> None:
+    await auth_client.get("/no-such-page")
+
+    (log,) = await all_logs(session)
+    assert log.status_code == 404
+    assert log.route is None

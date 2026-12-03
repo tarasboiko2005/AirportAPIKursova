@@ -110,6 +110,11 @@ class FakeRedis:
     def pipeline(self, transaction: bool = True) -> FakePipeline:
         return FakePipeline(self)
 
+    async def ping(self) -> bool:
+        if self.is_down:
+            raise RedisConnectionError("Redis is down")
+        return True
+
 
 class FakeClock:
     """A clock the test moves by hand."""

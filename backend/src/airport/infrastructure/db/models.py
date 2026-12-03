@@ -6,6 +6,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -125,6 +126,8 @@ class PaymentModel(Base):
 
 class RequestLogModel(Base):
     __tablename__ = "request_logs"
+    # GET /usage asks "this key's requests since yesterday": one index serves both conditions.
+    __table_args__ = (Index("ix_request_logs_api_key_id_created_at", "api_key_id", "created_at"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # The key's id, never the key itself. NULL for requests without a valid key.
@@ -136,3 +139,7 @@ class RequestLogModel(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     # The same value the client got in X-Request-ID; NULL for rows from before this column existed.
     request_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    # The route template that handled the request, e.g. "/flights/{flight_id}". It groups requests
+    # by endpoint (the path holds the concrete id). NULL when no route matched (a 404 for an
+    # unknown URL) and for rows from before this column existed.
+    route: Mapped[str | None] = mapped_column(String(255))

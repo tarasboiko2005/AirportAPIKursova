@@ -13,7 +13,7 @@ from airport.application.request_log import RequestLog
 logger = logging.getLogger(__name__)
 
 # Uptime checks hit this every few seconds and would drown the useful rows.
-UNLOGGED_PATHS = {"/health"}
+UNLOGGED_PATHS = {"/health", "/health/ready"}
 
 
 def add_request_id(app: FastAPI) -> None:
@@ -81,9 +81,12 @@ def add_request_logging(app: FastAPI, writer: RequestLog) -> None:
         created_at = datetime.now(UTC)
         started = time.perf_counter()
         status_code = 500  # what the client gets if the handler crashes
+        route: str | None = None
         try:
             response = await call_next(request)
             status_code = response.status_code
+            # The router stores the matched route in the request scope while handling it.
+            route = getattr(request.scope.get("route"), "path", None)
             return response
         finally:
             try:
@@ -91,6 +94,7 @@ def add_request_logging(app: FastAPI, writer: RequestLog) -> None:
                     # Set by the API key check; missing when the request had no valid key.
                     api_key_id=getattr(request.state, "api_key_id", None),
                     request_id=getattr(request.state, "request_id", None),
+                    route=route,
                     method=request.method,
                     path=request.url.path,  # no query string: it may carry personal data
                     status_code=status_code,

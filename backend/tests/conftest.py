@@ -13,12 +13,15 @@ from airport.api.dependencies import (
     get_assistant_runtime,
     get_payment_gateway,
     get_rate_limiter,
+    get_readiness_service,
     get_session,
     get_weather_provider,
 )
 from airport.api.main import create_app
+from airport.application.readiness import ReadinessService
 from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.base import Base
+from airport.infrastructure.probes import DatabaseProbe, RedisProbe
 from airport.infrastructure.rate_limit import RedisRateLimiter
 from tests.fakes import FakeAssistantModel, FakeGateway, FakeRedis, FakeWeatherProvider
 from tests.helpers import FRONTEND_ORIGIN
@@ -80,6 +83,10 @@ def app(
     # check 429 install their own limiter with a small limit.
     generous_limiter = RedisRateLimiter(FakeRedis(), limit=1_000_000)
     test_app.dependency_overrides[get_rate_limiter] = lambda: generous_limiter
+
+    # The readiness check looks at the test database and a fake Redis, never at real services.
+    readiness = ReadinessService(DatabaseProbe(session_maker), RedisProbe(FakeRedis()))
+    test_app.dependency_overrides[get_readiness_service] = lambda: readiness
 
     async def override_session() -> AsyncIterator[AsyncSession]:
         # A new session per request, as in production: no state is shared between requests.
