@@ -146,7 +146,7 @@ export function BookingPage() {
                     <li key={ticket.id}>{ticket.seat}</li>
                   ))}
                 </ul>
-                <p className="basket-total">
+                <p className="total-row">
                   <span>Total</span>
                   <strong>{formatCents(totalCents)}</strong>
                 </p>

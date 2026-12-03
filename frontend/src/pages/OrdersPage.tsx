@@ -86,9 +86,15 @@ export function OrdersPage() {
       {orders === null && error === null && <p>Loading orders…</p>}
 
       {orders !== null && orders.length === 0 && (
-        <p className="empty">
-          You have no orders yet. <Link to="/">Find a flight</Link>
-        </p>
+        <div className="empty">
+          <div className="empty-icon" aria-hidden="true">
+            🧳
+          </div>
+          <p className="empty-title">You have no orders yet</p>
+          <Link to="/" className="button-link">
+            Find a flight
+          </Link>
+        </div>
       )}
 
       {orders !== null && orders.length > 0 && (
@@ -96,7 +102,7 @@ export function OrdersPage() {
           {orders.map((order) => {
             const flight = flights.get(order.tickets[0]?.flight_id ?? -1);
             return (
-              <li key={order.id} className="card order">
+              <li key={order.id} className={`card order ${order.status}`}>
                 <div className="order-head">
                   <strong>Order {order.id}</strong>
                   <span className={`status ${order.status}`}>{STATUS_TEXT[order.status]}</span>
@@ -105,7 +111,11 @@ export function OrdersPage() {
                 {flight !== undefined && <FlightSummary flight={flight} airports={airports} />}
 
                 {order.tickets.length > 0 && (
-                  <p>Seats: {order.tickets.map((ticket) => ticket.seat).join(", ")}</p>
+                  <ul className="seat-chips" aria-label="Seats">
+                    {order.tickets.map((ticket) => (
+                      <li key={ticket.id}>{ticket.seat}</li>
+                    ))}
+                  </ul>
                 )}
                 <p>
                   Total: <strong>{formatPrice(order.total_price)}</strong> · created{" "}

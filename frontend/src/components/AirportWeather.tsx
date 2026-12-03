@@ -4,6 +4,7 @@ import { ApiError } from "../api/client";
 import type { Airport, Weather } from "../api/types";
 import { useKey } from "../auth/KeyContext";
 import { formatTime } from "../format";
+import { weatherIcon } from "../weatherIcon";
 
 // Current weather at one airport. Each card loads on its own, so if the weather service is
 // down (the backend answers 503) only the cards show a message and the rest of the page works.
@@ -35,12 +36,26 @@ export function AirportWeather({ airport }: { airport: Airport }) {
         Weather in {airport.city} ({airport.iata_code})
       </h3>
 
-      {loading && weather === null && <p className="hint">Loading weather…</p>}
+      {loading && weather === null && (
+        <>
+          <span className="skeleton skeleton-wide" aria-hidden="true" />
+          <span className="visually-hidden" role="status">
+            Loading weather…
+          </span>
+        </>
+      )}
 
       {weather !== null && (
         <>
-          <p className="temperature">{Math.round(weather.temperature_c)} °C</p>
-          <p>{weather.description}</p>
+          <div className="weather-main">
+            <span className="weather-icon" aria-hidden="true">
+              {weatherIcon(weather.weather_code)}
+            </span>
+            <div>
+              <p className="temperature">{Math.round(weather.temperature_c)} °C</p>
+              <p>{weather.description}</p>
+            </div>
+          </div>
           <p className="hint">
             Wind {Math.round(weather.wind_speed_kmh)} km/h · as of {formatTime(weather.observed_at)}{" "}
             UTC
