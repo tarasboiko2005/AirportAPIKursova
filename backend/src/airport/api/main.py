@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from airport.api.background import expire_orders_forever
 from airport.api.dependencies import enforce_rate_limit
 from airport.api.errors import register_error_handlers
-from airport.api.middleware import add_request_logging
+from airport.api.middleware import add_rate_limit_headers, add_request_logging
 from airport.api.routers import (
     airlines,
     airplanes,
@@ -43,6 +43,7 @@ def create_app(
     app = FastAPI(title="Airport API", lifespan=lifespan)
     register_error_handlers(app)
     add_request_logging(app, RequestLogWriter(log_session_factory))
+    add_rate_limit_headers(app)
     # Added after the logging middleware, so it is the outermost layer: even 401 and 429
     # answers carry CORS headers, otherwise the browser hides them behind a "network error".
     app.add_middleware(
@@ -50,8 +51,14 @@ def create_app(
         allow_origins=cors_origins if cors_origins is not None else get_settings().cors_origin_list,
         allow_methods=["*"],
         allow_headers=["X-API-Key", "Content-Type"],
-        # The browser lets scripts read only a few headers; the frontend needs this one for 429.
-        expose_headers=["Retry-After"],
+        # The browser lets scripts read only a few headers; these are the ones the frontend may
+        # want: when to retry after a 429, and how much of the allowance is left.
+        expose_headers=[
+            "Retry-After",
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "X-RateLimit-Reset",
+        ],
     )
     # Service routers are mounted without the API key check.
     app.include_router(health.router)

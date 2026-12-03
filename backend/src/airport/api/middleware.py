@@ -5,12 +5,35 @@ from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request, Response
 
+from airport.application.rate_limit import RateLimitResult
 from airport.application.request_log import RequestLog
 
 logger = logging.getLogger(__name__)
 
 # Uptime checks hit this every few seconds and would drown the useful rows.
 UNLOGGED_PATHS = {"/health"}
+
+
+def add_rate_limit_headers(app: FastAPI) -> None:
+    """Tell the client how much of its allowance is left, on every answer of a limited endpoint.
+
+    A middleware (not the dependency itself) because headers set in a dependency are lost when
+    the answer is an error such as 404 or 422, and clients want the numbers on those too.
+    """
+
+    @app.middleware("http")
+    async def rate_limit_headers(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        # Set by the rate limit dependency. Missing on service endpoints and on 401 (the limit
+        # never ran), and its limit is None when Redis was down: then there is nothing to say.
+        result: RateLimitResult | None = getattr(request.state, "rate_limit", None)
+        if result is not None and result.limit is not None:
+            response.headers["X-RateLimit-Limit"] = str(result.limit)
+            response.headers["X-RateLimit-Remaining"] = str(result.remaining)
+            response.headers["X-RateLimit-Reset"] = str(result.reset)
+        return response
 
 
 def add_request_logging(app: FastAPI, writer: RequestLog) -> None:

@@ -6,6 +6,11 @@ from typing import Protocol
 class RateLimitResult:
     allowed: bool
     retry_after: int  # seconds until the counter resets; meaningful when allowed is False
+    # The next three values feed the X-RateLimit-* headers. limit is None when the counter could
+    # not be read (Redis is down): then there is nothing true to report and no headers are sent.
+    limit: int | None = None
+    remaining: int = 0
+    reset: int = 0  # seconds until the counter starts again
 
 
 class RateLimiter(Protocol):

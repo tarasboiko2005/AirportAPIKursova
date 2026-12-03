@@ -51,3 +51,19 @@ def test_default_origin_is_the_vite_dev_server(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.delenv("CORS_ORIGINS", raising=False)
 
     assert Settings(_env_file=None).cors_origin_list == ["http://localhost:5173"]
+
+
+async def test_browser_may_read_the_rate_limit_headers(client: AsyncClient) -> None:
+    # Without expose_headers a script in the browser cannot see these, even though they are sent.
+    response = await client.get("/health", headers={"Origin": FRONTEND_ORIGIN})
+
+    exposed = {
+        name.strip().lower()
+        for name in response.headers["access-control-expose-headers"].split(",")
+    }
+    assert {
+        "retry-after",
+        "x-ratelimit-limit",
+        "x-ratelimit-remaining",
+        "x-ratelimit-reset",
+    } <= exposed

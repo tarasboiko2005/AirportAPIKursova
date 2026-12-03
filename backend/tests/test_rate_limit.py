@@ -61,3 +61,54 @@ async def test_limiter_fails_open_when_redis_is_down() -> None:
     results = [await limiter.hit(1) for _ in range(5)]
 
     assert all(result.allowed for result in results)
+
+
+async def test_result_reports_limit_remaining_and_reset() -> None:
+    limiter, _, _ = make_limiter(limit=3)
+
+    results = [await limiter.hit(1) for _ in range(3)]
+
+    assert [result.limit for result in results] == [3, 3, 3]
+    assert [result.remaining for result in results] == [2, 1, 0]
+    assert [result.reset for result in results] == [45, 45, 45]  # 15 s into the minute
+
+
+async def test_refused_result_has_nothing_remaining_and_the_same_reset() -> None:
+    limiter, _, _ = make_limiter(limit=1)
+    await limiter.hit(1)
+
+    refused = await limiter.hit(1)
+
+    assert refused.allowed is False
+    assert (refused.limit, refused.remaining, refused.reset) == (1, 0, 45)
+    assert refused.retry_after == refused.reset
+
+
+async def test_remaining_stays_at_zero_far_over_the_limit() -> None:
+    limiter, _, _ = make_limiter(limit=1)
+
+    results = [await limiter.hit(1) for _ in range(4)]
+
+    assert [result.remaining for result in results] == [0, 0, 0, 0]
+
+
+async def test_reset_counts_down_with_the_clock_and_starts_over_in_a_new_minute() -> None:
+    limiter, _, clock = make_limiter(limit=5)
+    assert (await limiter.hit(1)).reset == 45
+
+    clock.now += 30  # 45 s into the minute
+    assert (await limiter.hit(1)).reset == 15
+
+    clock.now += 15  # the next minute starts: a fresh counter and a full window
+    fresh = await limiter.hit(1)
+    assert (fresh.remaining, fresh.reset) == (4, 60)
+
+
+async def test_result_has_no_numbers_to_report_when_redis_is_down() -> None:
+    limiter, redis, _ = make_limiter(limit=3)
+    redis.is_down = True
+
+    result = await limiter.hit(1)
+
+    assert result.allowed is True
+    assert result.limit is None

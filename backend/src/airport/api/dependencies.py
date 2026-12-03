@@ -81,11 +81,16 @@ RateLimiterDep = Annotated[RateLimiter, Depends(get_rate_limiter)]
 
 
 async def enforce_rate_limit(
-    client: ClientDep, limiter: Annotated[RateLimiter, Depends(get_rate_limiter)]
+    request: Request,
+    client: ClientDep,
+    limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> None:
     """Count the request against the client's limit. Runs after the key check, so only valid
     keys are counted and a client cannot use up somebody else's allowance."""
     result = await limiter.hit(client.id)
+    # The rate limit middleware turns this into X-RateLimit-* headers on whatever answer the
+    # request ends with (success, 404, 422 or this 429).
+    request.state.rate_limit = result
     if not result.allowed:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
