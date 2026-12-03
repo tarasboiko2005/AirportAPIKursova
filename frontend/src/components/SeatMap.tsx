@@ -38,21 +38,30 @@ export function SeatMap({ tickets, selected, onToggle }: Props) {
         className={className}
         disabled={taken}
         aria-pressed={chosen}
-        title={taken ? `${ticket.seat}: not available` : ticket.seat}
+        aria-label={taken ? `Seat ${ticket.seat}, not available` : `Seat ${ticket.seat}`}
         onClick={() => onToggle(ticket)}
       >
-        {letter}
+        {/* A cross, not only a grey colour, so a taken seat is clear to colour-blind people. */}
+        {taken ? "✕" : letter}
       </button>
     );
   }
 
   return (
     <div className="seat-map" aria-label="Seat map">
+      <div className="seat-row seat-letters" aria-hidden="true">
+        {LEFT.map((letter) => (
+          <span key={letter}>{letter}</span>
+        ))}
+        <span className="aisle" />
+        {RIGHT.map((letter) => (
+          <span key={letter}>{letter}</span>
+        ))}
+      </div>
       {rows.map((row) => (
         <div key={row} className="seat-row">
-          <span className="row-number">{row}</span>
           {LEFT.map((letter) => renderSeat(row, letter))}
-          <span className="aisle" />
+          <span className="aisle">{row}</span>
           {RIGHT.map((letter) => renderSeat(row, letter))}
         </div>
       ))}

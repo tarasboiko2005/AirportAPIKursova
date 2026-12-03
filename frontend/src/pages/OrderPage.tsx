@@ -100,8 +100,10 @@ export function OrderPage() {
             <p className="total">Total: {formatPrice(order.total_price)}</p>
 
             {order.status === "booked" && secondsLeft !== null && (
-              <p className="timer" role="timer">
-                Time left to pay: <strong>{formatCountdown(secondsLeft)}</strong>
+              // In the last two minutes the timer turns red and pulses to push the customer to pay.
+              <p className={secondsLeft <= 120 ? "timer urgent" : "timer"} role="timer">
+                <span className="timer-label">Time left to pay</span>
+                <strong className="timer-digits">{formatCountdown(secondsLeft)}</strong>
               </p>
             )}
             {order.status === "booked" && secondsLeft !== 0 && (
