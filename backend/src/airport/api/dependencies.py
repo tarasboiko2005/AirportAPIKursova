@@ -17,6 +17,7 @@ from airport.application.orders import OrderService
 from airport.application.payments import PaymentGateway, PaymentService
 from airport.application.rate_limit import RateLimiter
 from airport.application.readiness import ReadinessService
+from airport.application.usage import UsageService
 from airport.application.weather import WeatherProvider, WeatherService
 from airport.config import get_settings
 from airport.domain.clients.entities import ApiClient
@@ -32,6 +33,7 @@ from airport.infrastructure.repositories.flights import SqlFlightRepository, Sql
 from airport.infrastructure.repositories.geography import SqlAirportRepository, SqlCountryRepository
 from airport.infrastructure.repositories.orders import SqlOrderRepository
 from airport.infrastructure.repositories.payments import SqlPaymentRepository
+from airport.infrastructure.repositories.usage import SqlUsageRepository
 from airport.infrastructure.stripe_gateway import StripeGateway
 from airport.infrastructure.weather_cache import CachedWeatherProvider
 
@@ -81,6 +83,13 @@ def get_redis() -> Redis:
 @lru_cache
 def get_rate_limiter() -> RateLimiter:
     return RedisRateLimiter(get_redis(), limit=get_settings().rate_limit_per_minute)
+
+
+def get_usage_service(session: SessionDep) -> UsageService:
+    return UsageService(SqlUsageRepository(session))
+
+
+UsageServiceDep = Annotated[UsageService, Depends(get_usage_service)]
 
 
 def get_readiness_service() -> ReadinessService:
