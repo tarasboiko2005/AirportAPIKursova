@@ -112,3 +112,21 @@ async def test_result_has_no_numbers_to_report_when_redis_is_down() -> None:
 
     assert result.allowed is True
     assert result.limit is None
+
+
+async def test_own_limit_replaces_the_default_for_that_call() -> None:
+    limiter, _, _ = make_limiter(limit=100)
+
+    results = [await limiter.hit(1, limit=2) for _ in range(3)]
+
+    assert [result.allowed for result in results] == [True, True, False]
+    assert [result.limit for result in results] == [2, 2, 2]
+    assert [result.remaining for result in results] == [1, 0, 0]
+
+
+async def test_no_own_limit_means_the_default() -> None:
+    limiter, _, _ = make_limiter(limit=3)
+
+    result = await limiter.hit(1, limit=None)
+
+    assert (result.limit, result.remaining) == (3, 2)

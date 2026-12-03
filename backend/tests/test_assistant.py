@@ -385,3 +385,21 @@ async def test_without_a_gemini_key_the_chat_explains_it(
         reply = await ask(ws, "hi")
 
     assert reply == {"type": "error", "detail": "The assistant is not configured on this server"}
+
+
+async def test_the_chat_uses_the_keys_own_limit(
+    app: FastAPI,
+    session: AsyncSession,
+    assistant_model: FakeAssistantModel,
+) -> None:
+    limiter = RedisRateLimiter(FakeRedis(), limit=100, clock=lambda: 1000.0)
+    app.dependency_overrides[get_rate_limiter] = lambda: limiter
+    _, key = await SqlApiClientRepository(session).create("small", 1)
+    assistant_model.replies = [says("one")]
+
+    async with chat(app, key) as ws:
+        assert (await ask(ws, "q1"))["type"] == "answer"
+        limited = await ask(ws, "q2")
+
+    assert limited["type"] == "error"
+    assert "Rate limit" in limited["detail"]
