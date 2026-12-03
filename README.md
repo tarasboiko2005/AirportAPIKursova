@@ -60,8 +60,14 @@ That is 34 business endpoints. Lists accept `limit` (1 to 200) and `offset`.
   counter restarts); they are exposed to browsers through CORS. A `401` or a service endpoint
   (`/health`, `/version`) has no such headers. If Redis is unreachable the limit is skipped
   rather than blocking every request, and then the headers are left out too.
+- **Request ID:** every answer (including `401`, `422`, `429`, `503` and service endpoints)
+  carries an `X-Request-ID` header. A client may send its own id (1-64 characters from
+  `A-Z a-z 0-9 _ -`) and gets it back; anything else is replaced by a random UUID. The id is
+  exposed through CORS, stored with the request log and printed in every application log line
+  (`[id]`, or `[-]` outside a request), so one request can be followed from the client to the
+  log. An unexpected error is answered as `500 {"detail": "Internal server error"}` with the id.
 - **Request log:** every request is written to the `request_logs` table with the key id, time,
-  method, path, status and duration. The key itself is never stored or logged.
+  method, path, status, duration and request id. The key itself is never stored or logged.
 - **Errors** always look like `{"detail": ...}`. Codes used: `401`, `404`, `409` (conflict, for
   example a taken seat), `422` (invalid input), `429`, `503`.
 - **Version:** the number lives in one place (`version` in `backend/pyproject.toml`). The git hash is read from
@@ -172,11 +178,12 @@ flowchart TB
 
     subgraph fastapi["FastAPI (uvicorn)"]
         cors["CORS"]
+        rid["Request ID"]
         log["Request log"]
         key["API key check"]
         limit["Rate limit"]
         service["Service"]
-        cors --> log --> key --> limit --> service
+        cors --> rid --> log --> key --> limit --> service
     end
 
     redis[("Redis")]
@@ -194,7 +201,8 @@ flowchart TB
 *Request path. **Nginx and HTTPS are the target set-up and will exist only after the deployment
 (stage 12): the dashed box is not running yet.** Today, on a development machine, the client
 talks to uvicorn directly (`http://localhost:8000`). Inside FastAPI the order is real: CORS is the
-outermost layer (so even `401` and `429` answers carry CORS headers), the request log writes its
+outermost layer (so even `401` and `429` answers carry CORS headers), the request ID layer gives the request its
+id (and puts it into the `X-Request-ID` header of the answer), the request log writes its
 row to PostgreSQL when the answer is ready, and the key check runs before the rate limit, so only valid keys are
 counted. `/health` and `/version` skip the key check and the limit.*
 
