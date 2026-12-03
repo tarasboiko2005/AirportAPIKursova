@@ -193,59 +193,198 @@ select:focus {
   }
 }
 
+/* Sticky, so the navigation stays reachable on long pages such as the seat map. */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
-  padding: 12px 24px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  color: #fff;
+  background: var(--brand-gradient);
+  box-shadow: var(--shadow-md);
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: 20px;
-  font-weight: 700;
-  color: var(--text);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #fff;
   text-decoration: none;
+}
+
+/* A translucent circle behind the plane makes a small logo without any image file. */
+.brand-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-pill);
 }
 
 .nav {
   display: flex;
-  gap: 16px;
+  gap: var(--space-5);
   flex: 1;
 }
 
+/* Light text on the gradient: #e8ebff keeps at least 4.5:1 even over its lighter end. */
 .nav a {
+  position: relative;
+  padding: 6px 2px;
+  color: #e8ebff;
+  font-weight: 600;
   text-decoration: none;
-  color: var(--text-muted);
 }
 
+.nav a:hover,
 .nav a.active {
-  color: var(--primary);
+  color: #fff;
+}
+
+/* The underline is always there but squeezed to nothing; scaling it in is smoother than
+   adding a border, which would move the text. */
+.nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 3px;
+  background: var(--accent);
+  border-radius: 3px;
+  transform: scaleX(0);
+  transition: transform 0.2s ease;
+}
+
+.nav a:hover::after {
+  transform: scaleX(0.4);
+}
+
+.nav a.active::after {
+  transform: scaleX(1);
+}
+
+.header-key {
+  padding: 6px 14px;
+  font-size: 14px;
   font-weight: 600;
+  color: #fff;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-pill);
+}
+
+.header-key:hover {
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .page {
   max-width: 960px;
   margin: 0 auto;
-  padding: 24px;
+  padding: var(--space-5);
 }
 
+/* The key page has no header, so it is a full-screen sky-coloured welcome screen. The two
+   radial gradients are a soft glow and a warm sunset spot on top of the brand gradient. */
 .key-page {
-  display: flex;
-  justify-content: center;
-  padding-top: 15vh;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-5) var(--space-4);
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 255, 255, 0.22), transparent 40%),
+    radial-gradient(circle at 90% 90%, rgba(255, 122, 69, 0.35), transparent 45%),
+    var(--brand-gradient);
 }
 
 .card {
-  width: 360px;
-  padding: 24px;
+  width: min(100%, 360px);
+  padding: var(--space-5);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
+}
+
+.key-card {
+  width: min(100%, 420px);
+  padding: var(--space-6);
+  gap: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: rise 0.4s ease-out;
+}
+
+.key-card h1 {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.key-card p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.key-card label {
+  margin-top: var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.key-logo {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  font-size: 28px;
+  color: #fff;
+  background: var(--brand-gradient);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-md);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /* Brand and key link share the first row; the navigation drops to a row of its own. */
+  .nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .header-key {
+    margin-left: auto;
+  }
+
+  .page {
+    padding: var(--space-4);
+  }
+
+  .key-card {
+    padding: var(--space-5);
+  }
 }
 
 .card h1 {

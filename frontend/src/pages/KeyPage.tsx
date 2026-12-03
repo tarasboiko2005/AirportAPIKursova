@@ -36,9 +36,12 @@ export function KeyPage() {
 
   return (
     <main className="key-page">
-      <form className="card" onSubmit={handleSubmit}>
+      <form className="card key-card" onSubmit={handleSubmit}>
+        <div className="key-logo" aria-hidden="true">
+          ✈
+        </div>
         <h1>Airport</h1>
-        <p>Enter your API key to continue.</p>
+        <p>Enter your API key to search flights, book seats and manage your orders.</p>
 
         <label htmlFor="api-key">API key</label>
         {/* type="password" hides the key on screen; autoComplete="off" stops the browser

@@ -7,6 +7,9 @@ export function Layout() {
     <>
       <header className="header">
         <Link to="/" className="brand">
+          <span className="brand-icon" aria-hidden="true">
+            ✈
+          </span>
           Airport
         </Link>
         <nav className="nav">
