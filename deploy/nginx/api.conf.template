@@ -1,0 +1,49 @@
+# Nginx site for the API. It is a template: ${API_DOMAIN} is filled in by envsubst, see
+# docs/deploy.md. Only the HTTP part is written here. "certbot --nginx" adds the HTTPS part
+# (certificate paths, port 443, the redirect from HTTP) to the installed copy of this file.
+
+# Chooses the Connection header for the proxied request: "upgrade" for a WebSocket handshake,
+# "close" otherwise. The variable has its own name so it cannot clash with another site's map.
+map $http_upgrade $airport_connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${API_DOMAIN};
+
+    server_tokens off;
+    # Requests are small JSON documents.
+    client_max_body_size 1m;
+
+    # The AI assistant chat. A WebSocket needs HTTP/1.1 and the Upgrade headers, and the
+    # connection can stay quiet for a long time between two questions.
+    location /ws/ {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $airport_connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+    }
+
+    location / {
+        # Published by docker compose on the loopback address only.
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # Replaces the header instead of appending to it: this Nginx is the first proxy, so
+        # whatever the client sent in X-Forwarded-For is not to be trusted. uvicorn is told to
+        # trust the header, and it would otherwise take the first (forged) address of the list.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+    }
+}
