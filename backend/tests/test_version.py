@@ -29,7 +29,7 @@ async def test_version_is_public_and_returns_static_version() -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["version"] == "1.0.0"
+    assert body["version"] == "1.1.0"
     assert body["git_commit"]
 
 
