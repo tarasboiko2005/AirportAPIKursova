@@ -1,7 +1,7 @@
 [project]
 name = "airport-api"
 # The only place that holds the static app version (served by /version).
-version = "1.0.0"
+version = "1.1.0"
 description = "Airport API: flights, tickets, orders and payments"
 requires-python = ">=3.12"
 dependencies = [

@@ -29,7 +29,7 @@ async def test_version_is_public_and_returns_static_version() -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["version"] == "1.0.0"
+    assert body["version"] == "1.1.0"
     assert body["git_commit"]
 
 
@@ -66,3 +66,11 @@ async def test_docs_and_openapi_are_public() -> None:
     assert docs.status_code == 200
     assert openapi.status_code == 200
     assert "/version" in openapi.json()["paths"]
+
+
+async def test_openapi_shows_the_same_version_as_the_version_endpoint() -> None:
+    async with make_client() as client:
+        served = (await client.get("/version")).json()["version"]
+        schema = (await client.get("/openapi.json")).json()
+
+    assert schema["info"]["version"] == served == "1.1.0"
