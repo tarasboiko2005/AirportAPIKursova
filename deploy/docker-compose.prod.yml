@@ -1,0 +1,103 @@
+# Production stack for a small server (about 1 GB of RAM). Run it through deploy/deploy.sh,
+# or by hand from the repository root:
+#   docker compose -f deploy/docker-compose.prod.yml --env-file backend/.env up -d --build
+#
+# Differences from backend/docker-compose.yml (development):
+#   - no --reload and no "watch": the code is baked into the image;
+#   - PostgreSQL and Redis publish no ports, only the API container can reach them;
+#   - the API is published on the loopback address only, Nginx is the one public entrance;
+#   - every service has a memory limit and restarts by itself.
+
+# Its own project name, so the volumes never mix with the development stack's.
+name: airport-prod
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    # Without a limit the container logs would slowly fill a small disk.
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    # Small values on purpose: the defaults assume a server with gigabytes of free memory.
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=30"]
+    mem_limit: 256m
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-airport}
+      # Required and read only from backend/.env on the server; never stored in the repository.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in backend/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-airport}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-airport} -d ${POSTGRES_DB:-airport}"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    logging: *default-logging
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    # Redis only holds the rate-limit counters. volatile-lru drops only keys that have an expiry
+    # time (and all counters have one) if the memory ever runs out.
+    command: ["redis-server", "--maxmemory", "48mb", "--maxmemory-policy", "volatile-lru"]
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    logging: *default-logging
+
+  api:
+    build: ../backend
+    restart: unless-stopped
+    mem_limit: 256m
+    # Settings (Stripe, Gemini, CORS, limits...) come from backend/.env on the server.
+    env_file: ../backend/.env
+    environment:
+      # These two override the values in .env: inside the compose network the services are
+      # reachable by their names, not by localhost.
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-airport}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-airport}
+      REDIS_URL: redis://redis:6379/0
+      # Passed in by deploy.sh: the image has no .git folder to ask.
+      GIT_COMMIT: ${GIT_COMMIT:-}
+    # Migrations first, then the server. "exec" makes uvicorn the main process, so it gets the
+    # stop signal and can shut down cleanly.
+    #   --workers 1: one process is enough for this load and fits the memory; the background task
+    #     that closes overdue orders also runs once per worker.
+    #   --proxy-headers --forwarded-allow-ips='*': take the client address and the scheme from the
+    #     X-Forwarded-* headers that Nginx adds. The "*" is needed because Nginx reaches the
+    #     container through the Docker network (the request comes from the network gateway, not
+    #     from 127.0.0.1). It is safe because the port below is bound to 127.0.0.1: only Nginx on
+    #     this machine can send requests here, so nobody can forge those headers.
+    command:
+      - sh
+      - -c
+      - >
+        alembic upgrade head &&
+        exec uvicorn airport.api.main:app --host 0.0.0.0 --port 8000 --workers 1
+        --proxy-headers --forwarded-allow-ips='*'
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # /health only says "the process is alive": a short database outage must not make Docker
+      # restart a healthy API.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: *default-logging
+
+volumes:
+  postgres_data:

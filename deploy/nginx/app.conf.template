@@ -1,0 +1,34 @@
+# Nginx site for the website (the built React app). A template: ${APP_DOMAIN} is filled in by
+# envsubst, see docs/deploy.md. Only the HTTP part is written here: "certbot --nginx" adds the
+# HTTPS part to the installed copy of this file.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${APP_DOMAIN};
+
+    server_tokens off;
+    # The built site is copied here from the developer's computer, it is not built on the server.
+    root /var/www/airport-app;
+    index index.html;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Vite puts a hash into the names of these files, so a changed file gets a new name and the
+    # old one can be cached for a year. add_header is repeated in every location because a
+    # location with its own add_header does not inherit the ones from the server block.
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
+    # Every other address belongs to the React router (for example /payment/success), so the
+    # server answers with index.html and the browser decides what to show.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+}
