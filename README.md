@@ -53,7 +53,8 @@ That is 34 business endpoints. Lists accept `limit` (1 to 200) and `offset`.
 - **Weather** comes from Open-Meteo (no key needed) using the airport's coordinates, cached
   for 10 minutes. If Open-Meteo is down or slow (5 s timeout) the answer is `503`, not `500`.
 - **Rate limit:** `RATE_LIMIT_PER_MINUTE` requests per key in each calendar minute (a fixed
-  window counted in Redis). Over the limit the answer is `429` with a `Retry-After` header.
+  window counted in Redis). A key can have its own limit instead (see below); the headers always
+  show the limit that was applied. Over the limit the answer is `429` with a `Retry-After` header.
   Every answer from a limited endpoint (including `404`, `422` and `429`) also carries
   `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds until the
   counter restarts); they are exposed to browsers through CORS. A `401` or a service endpoint
@@ -87,6 +88,11 @@ npm run dev                                       # http://localhost:5173
 Copy `backend/.env.example` to `backend/.env` and fill in the secrets first. To run the API in a
 container too: `docker compose up -d --build` (then
 `docker compose exec api python -m airport.cli create-key my-key`).
+
+A key gets the global `RATE_LIMIT_PER_MINUTE` unless you give it its own limit when creating it:
+`uv run python -m airport.cli create-key partner --rate-limit 300` (a whole number, at least 1;
+`0` and negative numbers are refused). The limit is stored with the key, so it cannot be changed
+afterwards, only replaced by a new key.
 
 ## Configuration
 
@@ -233,7 +239,8 @@ connection with code `1008`. The key is not accepted in the address.
 | server to client | `{"type": "error", "detail": "..."}` | something is wrong, the chat stays open |
 
 When the rate limit is exceeded the error also has `"retry_after": <seconds>`. Every question
-counts as one request of the key (`RATE_LIMIT_PER_MINUTE`, same counter as the HTTP API).
+counts as one request of the key (its own limit or `RATE_LIMIT_PER_MINUTE`, same counter as the
+HTTP API).
 If Gemini is down, busy or blocks the question, `detail` explains it in plain words.
 
 **Tools.** The model can call `search_flights`, `get_free_seats`, `get_airport_weather` and
