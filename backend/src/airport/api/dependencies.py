@@ -87,7 +87,7 @@ async def enforce_rate_limit(
 ) -> None:
     """Count the request against the client's limit. Runs after the key check, so only valid
     keys are counted and a client cannot use up somebody else's allowance."""
-    result = await limiter.hit(client.id)
+    result = await limiter.hit(client.id, client.rate_limit_per_minute)
     # The rate limit middleware turns this into X-RateLimit-* headers on whatever answer the
     # request ends with (success, 404, 422 or this 429).
     request.state.rate_limit = result

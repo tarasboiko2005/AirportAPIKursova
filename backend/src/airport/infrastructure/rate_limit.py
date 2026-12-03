@@ -31,7 +31,9 @@ class RedisRateLimiter:
         self._window_seconds = window_seconds
         self._clock = clock  # wall clock on purpose: windows must line up with real minutes
 
-    async def hit(self, client_id: int) -> RateLimitResult:
+    async def hit(self, client_id: int, limit: int | None = None) -> RateLimitResult:
+        # A key with its own limit uses it; every other key gets the global default.
+        limit = self._limit if limit is None else limit
         now = self._clock()
         window = int(now // self._window_seconds)
         key = f"ratelimit:{client_id}:{window}"
@@ -49,18 +51,18 @@ class RedisRateLimiter:
             return RateLimitResult(allowed=True, retry_after=0)
 
         seconds_left = self._window_seconds - int(now % self._window_seconds)
-        if count <= self._limit:
+        if count <= limit:
             return RateLimitResult(
                 allowed=True,
                 retry_after=0,
-                limit=self._limit,
-                remaining=self._limit - count,
+                limit=limit,
+                remaining=limit - count,
                 reset=seconds_left,
             )
         return RateLimitResult(
             allowed=False,
             retry_after=max(seconds_left, 1),
-            limit=self._limit,
+            limit=limit,
             remaining=0,
             reset=seconds_left,
         )
