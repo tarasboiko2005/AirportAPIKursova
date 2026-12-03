@@ -53,8 +53,12 @@ That is 34 business endpoints. Lists accept `limit` (1 to 200) and `offset`.
 - **Weather** comes from Open-Meteo (no key needed) using the airport's coordinates, cached
   for 10 minutes. If Open-Meteo is down or slow (5 s timeout) the answer is `503`, not `500`.
 - **Rate limit:** `RATE_LIMIT_PER_MINUTE` requests per key in each calendar minute (a fixed
-  window counted in Redis). Over the limit the answer is `429` with a `Retry-After` header. If
-  Redis is unreachable the limit is skipped rather than blocking every request.
+  window counted in Redis). Over the limit the answer is `429` with a `Retry-After` header.
+  Every answer from a limited endpoint (including `404`, `422` and `429`) also carries
+  `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds until the
+  counter restarts); they are exposed to browsers through CORS. A `401` or a service endpoint
+  (`/health`, `/version`) has no such headers. If Redis is unreachable the limit is skipped
+  rather than blocking every request, and then the headers are left out too.
 - **Request log:** every request is written to the `request_logs` table with the key id, time,
   method, path, status and duration. The key itself is never stored or logged.
 - **Errors** always look like `{"detail": ...}`. Codes used: `401`, `404`, `409` (conflict, for
