@@ -18,6 +18,7 @@ class RequestLogWriter:
         duration_ms: float,
         created_at: datetime,
         request_id: str | None = None,
+        route: str | None = None,
     ) -> None:
         # Its own session: the log is written after the request, outside the request's session.
         async with self._session_factory() as session:
@@ -30,6 +31,7 @@ class RequestLogWriter:
                     duration_ms=duration_ms,
                     created_at=created_at,
                     request_id=request_id,
+                    route=route[:255] if route else None,
                 )
             )
             await session.commit()

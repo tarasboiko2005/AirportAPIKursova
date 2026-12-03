@@ -136,3 +136,7 @@ class RequestLogModel(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     # The same value the client got in X-Request-ID; NULL for rows from before this column existed.
     request_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    # The route template that handled the request, e.g. "/flights/{flight_id}". It groups requests
+    # by endpoint (the path holds the concrete id). NULL when no route matched (a 404 for an
+    # unknown URL) and for rows from before this column existed.
+    route: Mapped[str | None] = mapped_column(String(255))

@@ -12,6 +12,7 @@ class RequestLog(Protocol):
         duration_ms: float,
         created_at: datetime,
         request_id: str | None = None,
+        route: str | None = None,
     ) -> None:
         """Record one handled request. Never receives the key itself, only the client id."""
         ...
