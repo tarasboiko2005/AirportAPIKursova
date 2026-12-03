@@ -14,6 +14,9 @@ class RateLimitResult:
 
 
 class RateLimiter(Protocol):
-    async def hit(self, client_id: int) -> RateLimitResult:
-        """Count one request of this client and say whether it is still within the limit."""
+    async def hit(self, client_id: int, limit: int | None = None) -> RateLimitResult:
+        """Count one request of this client and say whether it is still within the limit.
+
+        limit is the client's own allowance per minute; None means the global default.
+        """
         ...

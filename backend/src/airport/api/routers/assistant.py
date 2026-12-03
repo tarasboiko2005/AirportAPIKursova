@@ -76,7 +76,7 @@ async def assistant_chat(
                 continue
 
             # Every question counts against the key's limit, like an HTTP request does.
-            verdict = await limiter.hit(client.id)
+            verdict = await limiter.hit(client.id, client.rate_limit_per_minute)
             if not verdict.allowed:
                 await _send_error(
                     websocket,
