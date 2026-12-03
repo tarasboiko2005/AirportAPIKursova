@@ -12,6 +12,9 @@
   --brand-start: #1e2a78;
   --brand-end: #4b5fd6;
   --brand-gradient: linear-gradient(135deg, var(--brand-start), var(--brand-end));
+  /* The gradient stays dark in both themes, so text on it is always light. */
+  --on-brand: #ffffff;
+  --on-brand-muted: #e8ebff;
 
   /* Surfaces and text. Muted text is at least 4.5:1 on every surface (WCAG AA). */
   --bg: #f4f6ff;
@@ -28,8 +31,6 @@
   --on-primary: #ffffff;
   --accent: #ff7a45;
   --on-accent: #2b1204; /* white on this orange would only reach 2.6:1, dark text reaches 6.8:1 */
-  --danger: #b42318;
-  --on-danger: #ffffff;
   --danger-bg: #fdecec;
   --danger-text: #8a1c1c;
   --success-text: #1d7a3a;
@@ -84,7 +85,6 @@
 
     --primary: #8f9cf5; /* lighter, so links stay readable on a dark surface */
     --on-primary: #10132e;
-    --danger: #d92d20;
     --danger-bg: #3a1620;
     --danger-text: #ffb4ab;
     --success-text: #5fd48a;
@@ -193,6 +193,12 @@ select:focus {
   outline-offset: 2px;
 }
 
+/* The default ring is tinted with the primary colour, which disappears on the gradient. */
+.header :focus-visible,
+.assistant-toggle:focus-visible {
+  outline-color: var(--on-brand);
+}
+
 /* People who ask their system for less motion get none from any later animation or transition. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -215,7 +221,7 @@ select:focus {
   align-items: center;
   gap: var(--space-2) var(--space-5);
   padding: var(--space-3) var(--space-5);
-  color: #fff;
+  color: var(--on-brand);
   background: var(--brand-gradient);
   box-shadow: var(--shadow-md);
 }
@@ -227,7 +233,7 @@ select:focus {
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.01em;
-  color: #fff;
+  color: var(--on-brand);
   text-decoration: none;
 }
 
@@ -248,18 +254,18 @@ select:focus {
   flex: 1;
 }
 
-/* Light text on the gradient: #e8ebff keeps at least 4.5:1 even over its lighter end. */
+/* --on-brand-muted keeps at least 4.5:1 even over the lighter end of the gradient. */
 .nav a {
   position: relative;
   padding: 6px 2px;
-  color: #e8ebff;
+  color: var(--on-brand-muted);
   font-weight: 600;
   text-decoration: none;
 }
 
 .nav a:hover,
 .nav a.active {
-  color: #fff;
+  color: var(--on-brand);
 }
 
 /* The underline is always there but squeezed to nothing; scaling it in is smoother than
@@ -289,7 +295,7 @@ select:focus {
   padding: 6px 14px;
   font-size: 14px;
   font-weight: 600;
-  color: #fff;
+  color: var(--on-brand);
   text-decoration: none;
   border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: var(--radius-pill);
@@ -362,7 +368,7 @@ select:focus {
   width: 56px;
   height: 56px;
   font-size: 28px;
-  color: #fff;
+  color: var(--on-brand);
   background: var(--brand-gradient);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-md);
@@ -1385,7 +1391,7 @@ button.danger:hover:not(:disabled) {
   height: 56px;
   padding: 0;
   font-size: 26px;
-  color: #fff;
+  color: var(--on-brand);
   background: var(--brand-gradient);
   border-radius: 50%;
   box-shadow: var(--shadow-lg);
@@ -1428,13 +1434,13 @@ button.danger:hover:not(:disabled) {
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-4);
-  color: #fff;
+  color: var(--on-brand);
   background: var(--brand-gradient);
 }
 
 .assistant-head .link {
   font-size: 18px;
-  color: #fff;
+  color: var(--on-brand);
   text-decoration: none;
 }
 
