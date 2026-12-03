@@ -6,6 +6,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -125,6 +126,8 @@ class PaymentModel(Base):
 
 class RequestLogModel(Base):
     __tablename__ = "request_logs"
+    # GET /usage asks "this key's requests since yesterday": one index serves both conditions.
+    __table_args__ = (Index("ix_request_logs_api_key_id_created_at", "api_key_id", "created_at"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # The key's id, never the key itself. NULL for requests without a valid key.
