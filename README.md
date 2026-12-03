@@ -118,6 +118,76 @@ Dependencies point one way: `api` uses `application`, which uses `domain`; `infr
 implements the interfaces declared in `application`. `backend/tests/test_architecture.py` fails
 if a layer imports something it should not.
 
+```mermaid
+flowchart TB
+    client(["Client: website or any HTTP client"])
+
+    subgraph backend["backend/src/airport"]
+        api["<b>api</b><br/>routers, schemas, key check, rate limit"]
+        application["<b>application</b><br/>services and the interfaces they need"]
+        domain["<b>domain</b><br/>entities and rules, no framework imports"]
+        infrastructure["<b>infrastructure</b><br/>implements the interfaces"]
+    end
+
+    subgraph external["External services"]
+        postgres[("PostgreSQL")]
+        redis[("Redis")]
+        stripe["Stripe, test mode"]
+        meteo["Open-Meteo"]
+        gemini["Gemini"]
+    end
+
+    client --> api
+    api --> application
+    application --> domain
+    application -. "interfaces are implemented by" .-> infrastructure
+    infrastructure --> postgres
+    infrastructure --> redis
+    infrastructure --> stripe
+    infrastructure --> meteo
+    infrastructure --> gemini
+```
+
+*Layers and what they talk to. Solid arrows mean "uses"; the dotted arrow means the interfaces
+declared in `application` are implemented in `infrastructure`. The `api` layer creates those
+implementations at startup and hands them to the services (`api/dependencies.py`), so
+`application` and `domain` never import a database, Redis or an HTTP client.*
+
+## How a request travels
+
+```mermaid
+flowchart TB
+    client(["Client"])
+    nginx["Nginx, planned<br/>HTTPS, api.your-domain"]
+
+    subgraph fastapi["FastAPI (uvicorn)"]
+        cors["CORS"]
+        log["Request log"]
+        key["API key check"]
+        limit["Rate limit"]
+        service["Service"]
+        cors --> log --> key --> limit --> service
+    end
+
+    redis[("Redis")]
+    postgres[("PostgreSQL")]
+
+    client --> nginx --> cors
+    limit -. "counter per key" .-> redis
+    key -. "key hash lookup" .-> postgres
+    service -- "data" --> postgres
+
+    classDef planned stroke-dasharray: 5 5
+    class nginx planned
+```
+
+*Request path. **Nginx and HTTPS are the target set-up and will exist only after the deployment
+(stage 12): the dashed box is not running yet.** Today, on a development machine, the client
+talks to uvicorn directly (`http://localhost:8000`). Inside FastAPI the order is real: CORS is the
+outermost layer (so even `401` and `429` answers carry CORS headers), the request log writes its
+row to PostgreSQL when the answer is ready, and the key check runs before the rate limit, so only valid keys are
+counted. `/health` and `/version` skip the key check and the limit.*
+
 ## Tests and checks
 
 ```powershell
