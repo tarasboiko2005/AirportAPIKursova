@@ -134,3 +134,5 @@ class RequestLogModel(Base):
     status_code: Mapped[int] = mapped_column(Integer)
     duration_ms: Mapped[float] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    # The same value the client got in X-Request-ID; NULL for rows from before this column existed.
+    request_id: Mapped[str | None] = mapped_column(String(64), index=True)
