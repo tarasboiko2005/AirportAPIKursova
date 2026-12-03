@@ -48,7 +48,19 @@ class RedisRateLimiter:
             logger.warning("Redis is unavailable, rate limit skipped", exc_info=True)
             return RateLimitResult(allowed=True, retry_after=0)
 
-        if count <= self._limit:
-            return RateLimitResult(allowed=True, retry_after=0)
         seconds_left = self._window_seconds - int(now % self._window_seconds)
-        return RateLimitResult(allowed=False, retry_after=max(seconds_left, 1))
+        if count <= self._limit:
+            return RateLimitResult(
+                allowed=True,
+                retry_after=0,
+                limit=self._limit,
+                remaining=self._limit - count,
+                reset=seconds_left,
+            )
+        return RateLimitResult(
+            allowed=False,
+            retry_after=max(seconds_left, 1),
+            limit=self._limit,
+            remaining=0,
+            reset=seconds_left,
+        )
