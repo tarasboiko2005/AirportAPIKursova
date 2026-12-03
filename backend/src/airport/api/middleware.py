@@ -13,7 +13,7 @@ from airport.application.request_log import RequestLog
 logger = logging.getLogger(__name__)
 
 # Uptime checks hit this every few seconds and would drown the useful rows.
-UNLOGGED_PATHS = {"/health"}
+UNLOGGED_PATHS = {"/health", "/health/ready"}
 
 
 def add_request_id(app: FastAPI) -> None:

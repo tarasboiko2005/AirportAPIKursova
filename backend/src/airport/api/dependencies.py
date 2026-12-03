@@ -16,6 +16,7 @@ from airport.application.geography import AirportService, CountryService
 from airport.application.orders import OrderService
 from airport.application.payments import PaymentGateway, PaymentService
 from airport.application.rate_limit import RateLimiter
+from airport.application.readiness import ReadinessService
 from airport.application.weather import WeatherProvider, WeatherService
 from airport.config import get_settings
 from airport.domain.clients.entities import ApiClient
@@ -24,6 +25,7 @@ from airport.infrastructure.api_keys import SqlApiClientRepository
 from airport.infrastructure.db.base import session_factory
 from airport.infrastructure.gemini import GeminiModel
 from airport.infrastructure.open_meteo import OpenMeteoGateway
+from airport.infrastructure.probes import DatabaseProbe, RedisProbe
 from airport.infrastructure.rate_limit import RedisRateLimiter
 from airport.infrastructure.repositories.airlines import SqlAirlineRepository, SqlAirplaneRepository
 from airport.infrastructure.repositories.flights import SqlFlightRepository, SqlTicketRepository
@@ -70,11 +72,22 @@ ClientDep = Annotated[ApiClient, Depends(require_api_key)]
 
 
 @lru_cache
-def get_rate_limiter() -> RateLimiter:
+def get_redis() -> Redis:
     # Short timeouts: if Redis hangs, the limiter gives up quickly and lets the request through.
     # Redis is on the local network, so a healthy answer takes a few milliseconds.
-    redis = Redis.from_url(get_settings().redis_url, socket_timeout=0.3, socket_connect_timeout=0.3)
-    return RedisRateLimiter(redis, limit=get_settings().rate_limit_per_minute)
+    return Redis.from_url(get_settings().redis_url, socket_timeout=0.3, socket_connect_timeout=0.3)
+
+
+@lru_cache
+def get_rate_limiter() -> RateLimiter:
+    return RedisRateLimiter(get_redis(), limit=get_settings().rate_limit_per_minute)
+
+
+def get_readiness_service() -> ReadinessService:
+    return ReadinessService(DatabaseProbe(session_factory), RedisProbe(get_redis()))
+
+
+ReadinessServiceDep = Annotated[ReadinessService, Depends(get_readiness_service)]
 
 
 RateLimiterDep = Annotated[RateLimiter, Depends(get_rate_limiter)]
