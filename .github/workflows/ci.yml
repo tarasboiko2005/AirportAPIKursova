@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# The jobs only read the code, so the token gets read-only access.
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      # setup-uv publishes exact versions only (there is no moving v10 tag), so this one is
+      # pinned to a full version. The release is immutable.
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          python-version: "3.12"
+          cache-dependency-glob: backend/uv.lock
+
+      # --frozen installs exactly what uv.lock says and fails if pyproject.toml disagrees.
+      - run: uv sync --frozen
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      # No services here on purpose: the tests use SQLite and fakes for Redis, Stripe, Open-Meteo
+      # and Gemini, so they must pass without PostgreSQL, Redis or any secret.
+      - run: uv run --no-sync pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # npm ci installs exactly package-lock.json, unlike npm install, which may change it.
+      - run: npm ci
+      # Type check (tsc) and production build (vite).
+      - run: npm run build

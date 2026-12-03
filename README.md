@@ -1,5 +1,7 @@
 # Airport API
 
+[![CI](https://github.com/tarasboiko2005/AirportAPIKursova/actions/workflows/ci.yml/badge.svg)](https://github.com/tarasboiko2005/AirportAPIKursova/actions/workflows/ci.yml)
+
 A service for flights, airports, tickets, orders and payments. FastAPI backend with a React
 frontend and a small AI chat assistant.
 
@@ -126,6 +128,10 @@ uv run ruff check . ; uv run ruff format --check .
 cd ../frontend
 npm run build                      # type check + production build
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the same checks on every push and pull request:
+the backend job on Python 3.12 (`uv sync --frozen`, ruff, pytest) and the frontend job on Node 22
+(`npm ci`, `npm run build`). It needs no database, Redis or secrets.
 
 ## AI assistant (WebSocket)
 
