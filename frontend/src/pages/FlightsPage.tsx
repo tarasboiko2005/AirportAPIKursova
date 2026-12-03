@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 
 import { ApiError } from "../api/client";
 import type { Airport, Flight } from "../api/types";
-import { FlightList } from "../components/FlightList";
+import { FlightList, FlightSkeletons } from "../components/FlightList";
 import { useKey } from "../auth/KeyContext";
 
 interface Filters {
@@ -119,7 +119,8 @@ export function FlightsPage() {
         </p>
       )}
 
-      {flights !== null && <FlightList flights={flights} airports={airportsById} />}
+      {flights === null && error === null && <FlightSkeletons />}
+      {flights !== null && <FlightList flights={flights} airports={airportsById} busy={loading} />}
       <p className="note">All times are in UTC.</p>
     </section>
   );

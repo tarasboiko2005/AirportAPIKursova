@@ -123,19 +123,33 @@ export function BookingPage() {
           <div>
             <SeatMap tickets={tickets} selected={selected} onToggle={toggle} />
             <p className="legend">
-              <span className="swatch free" /> Available <span className="swatch chosen" /> Selected{" "}
-              <span className="swatch taken" /> Taken
+              <span className="legend-item">
+                <span className="swatch free" /> Available
+              </span>
+              <span className="legend-item">
+                <span className="swatch chosen" /> Selected
+              </span>
+              <span className="legend-item">
+                <span className="swatch taken" /> Taken
+              </span>
             </p>
           </div>
 
           <aside className="card basket">
-            <h2>Your booking</h2>
+            <h2>Your seats</h2>
             {chosen.length === 0 ? (
-              <p className="hint">Click seats to select them.</p>
+              <p className="hint">Click seats on the plane to select them.</p>
             ) : (
               <>
-                <p>Seats: {chosen.map((ticket) => ticket.seat).join(", ")}</p>
-                <p className="total">Total: {formatCents(totalCents)}</p>
+                <ul className="seat-chips">
+                  {chosen.map((ticket) => (
+                    <li key={ticket.id}>{ticket.seat}</li>
+                  ))}
+                </ul>
+                <p className="total-row">
+                  <span>Total</span>
+                  <strong>{formatCents(totalCents)}</strong>
+                </p>
               </>
             )}
             <button type="button" disabled={chosen.length === 0 || booking} onClick={handleBook}>

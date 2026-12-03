@@ -36,14 +36,20 @@ export function AssistantWidget() {
 
   if (!open) {
     return (
-      <button type="button" className="assistant-toggle" onClick={toggle}>
-        Ask the assistant
+      <button
+        type="button"
+        className="assistant-toggle"
+        onClick={toggle}
+        aria-label="Ask the assistant"
+        title="Ask the assistant"
+      >
+        <span aria-hidden="true">💬</span>
       </button>
     );
   }
 
   return (
-    <div className="assistant" role="dialog" aria-label="Assistant chat">
+    <div className="assistant-window" role="dialog" aria-label="Assistant chat">
       <div className="assistant-head">
         <strong>Assistant</strong>
         <button type="button" className="link" onClick={toggle} aria-label="Close the chat">

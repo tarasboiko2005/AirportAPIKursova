@@ -1,102 +1,419 @@
+/*
+ * Design tokens. Every colour, radius, shadow and gap used below comes from these variables,
+ * so a theme is just a different set of values: the dark theme redefines the colours and
+ * no other rule has to change.
+ */
 :root {
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: #1f2933;
-  background: #f4f6f8;
+  color-scheme: light dark; /* native controls and scrollbars follow the theme too */
+
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Brand: deep blue-violet for the header and accents. */
+  --brand-start: #1e2a78;
+  --brand-end: #4b5fd6;
+  --brand-gradient: linear-gradient(135deg, var(--brand-start), var(--brand-end));
+  /* The gradient stays dark in both themes, so text on it is always light. */
+  --on-brand: #ffffff;
+  --on-brand-muted: #e8ebff;
+
+  /* Surfaces and text. Muted text is at least 4.5:1 on every surface (WCAG AA). */
+  --bg: #f4f6ff;
+  --bg-gradient: linear-gradient(180deg, #e8ecff 0%, #f4f6ff 320px);
+  --surface: #ffffff;
+  --surface-muted: #eef0fb;
+  --text: #1b2140;
+  --text-muted: #5a6180;
+  --border: #dfe3f3;
+  --border-strong: #838cb9; /* 3:1 against the surface, so input outlines stay visible */
+
+  /* Links and selected things use the primary colour; action buttons use the warm accent. */
+  --primary: #4b5fd6;
+  --on-primary: #ffffff;
+  --accent: #ff7a45;
+  --on-accent: #2b1204; /* white on this orange would only reach 2.6:1, dark text reaches 6.8:1 */
+  --danger-bg: #fdecec;
+  --danger-text: #8a1c1c;
+  --success-text: #1d7a3a;
+  --success-bg: #dff4e6;
+  --warning-bg: #fff1cf;
+  /* Pale sky behind the weather cards. */
+  --sky-start: #dbe8ff;
+  --sky-end: #f3f7ff;
+  --warning-text: #8a5a00;
+  --focus-ring: rgba(75, 95, 214, 0.45);
+
+  /* Seat map colours (used from the booking page). */
+  --seat-free-bg: #e3f0e3;
+  --seat-free-border: #8cc08c;
+  --seat-taken-bg: #e4e7eb;
+  --seat-taken-border: #cbd2d9;
+  --seat-taken-text: #596170;
+
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Soft shadows tinted with the brand colour look lighter than grey ones. */
+  /* Colour of the drop-shadow filter, which cannot reuse the box-shadow values above. */
+  --shadow-color: rgba(30, 42, 120, 0.18);
+  --shadow-sm: 0 1px 2px rgba(30, 42, 120, 0.08);
+  --shadow-md: 0 6px 20px rgba(30, 42, 120, 0.12);
+  --shadow-lg: 0 16px 40px rgba(30, 42, 120, 0.22);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1226;
+    --bg-gradient: linear-gradient(180deg, #1a1f4a 0%, #0f1226 320px);
+    --surface: #181c3a;
+    --surface-muted: #232957;
+    --text: #eceefb;
+    --text-muted: #aab0d4;
+    --border: #2d3466;
+    --border-strong: #626ca3;
+
+    --primary: #8f9cf5; /* lighter, so links stay readable on a dark surface */
+    --on-primary: #10132e;
+    --danger-bg: #3a1620;
+    --danger-text: #ffb4ab;
+    --success-text: #5fd48a;
+    --success-bg: #14341f;
+    --warning-bg: #3a2d10;
+    --sky-start: #1d2a5c;
+    --sky-end: #181c3a;
+    --warning-text: #f2b84b;
+    --focus-ring: rgba(143, 156, 245, 0.55);
+
+    --seat-free-bg: #1f3a2c;
+    --seat-free-border: #4f9a6c;
+    --seat-taken-bg: #2a2f55;
+    --seat-taken-border: #3a4175;
+    --seat-taken-text: #9aa2cf;
+
+    --shadow-color: rgba(0, 0, 0, 0.55);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* Border-box makes a width include padding and border, so sizes add up the way they read. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  background-color: var(--bg);
+  background-image: var(--bg-gradient);
+  background-repeat: no-repeat;
+  line-height: 1.5;
 }
 
 a {
-  color: #1c5fd4;
+  color: var(--primary);
+  text-underline-offset: 3px;
 }
 
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+button {
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    filter 0.15s,
+    box-shadow 0.15s;
+}
+
+/* A filter works for every button variant, so each one needs no hover colour of its own. */
+button:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+input,
+select {
+  padding: 10px 12px;
+  font: inherit; /* 16px or more stops iOS Safari from zooming in on focus */
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+input::placeholder {
+  color: var(--text-muted);
+}
+
+input:disabled,
+select:disabled {
+  opacity: 0.6;
+}
+
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+/* Keyboard users get a visible ring; mouse clicks on buttons do not. */
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* The default ring is tinted with the primary colour, which disappears on the gradient. */
+.header :focus-visible,
+.assistant-toggle:focus-visible {
+  outline-color: var(--on-brand);
+}
+
+/* People who ask their system for less motion get none from any later animation or transition. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Sticky, so the navigation stays reachable on long pages such as the seat map. */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
-  padding: 12px 24px;
-  background: #fff;
-  border-bottom: 1px solid #dde3ea;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  color: var(--on-brand);
+  background: var(--brand-gradient);
+  box-shadow: var(--shadow-md);
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: 20px;
-  font-weight: 700;
-  color: #1f2933;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--on-brand);
   text-decoration: none;
+}
+
+/* A translucent circle behind the plane makes a small logo without any image file. */
+.brand-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-pill);
 }
 
 .nav {
   display: flex;
-  gap: 16px;
+  gap: var(--space-5);
   flex: 1;
 }
 
+/* --on-brand-muted keeps at least 4.5:1 even over the lighter end of the gradient. */
 .nav a {
+  position: relative;
+  padding: 6px 2px;
+  color: var(--on-brand-muted);
+  font-weight: 600;
   text-decoration: none;
-  color: #52606d;
 }
 
+.nav a:hover,
 .nav a.active {
-  color: #1c5fd4;
+  color: var(--on-brand);
+}
+
+/* The underline is always there but squeezed to nothing; scaling it in is smoother than
+   adding a border, which would move the text. */
+.nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 3px;
+  background: var(--accent);
+  border-radius: 3px;
+  transform: scaleX(0);
+  transition: transform 0.2s ease;
+}
+
+.nav a:hover::after {
+  transform: scaleX(0.4);
+}
+
+.nav a.active::after {
+  transform: scaleX(1);
+}
+
+.header-key {
+  padding: 6px 14px;
+  font-size: 14px;
   font-weight: 600;
+  color: var(--on-brand);
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-pill);
+}
+
+.header-key:hover {
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .page {
   max-width: 960px;
   margin: 0 auto;
-  padding: 24px;
+  padding: var(--space-5) var(--space-5) 96px; /* bottom: clear of the floating chat button */
 }
 
+/* The key page has no header, so it is a full-screen sky-coloured welcome screen. The two
+   radial gradients are a soft glow and a warm sunset spot on top of the brand gradient. */
 .key-page {
-  display: flex;
-  justify-content: center;
-  padding-top: 15vh;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-5) var(--space-4);
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 255, 255, 0.22), transparent 40%),
+    radial-gradient(circle at 90% 90%, rgba(255, 122, 69, 0.35), transparent 45%),
+    var(--brand-gradient);
 }
 
 .card {
-  width: 360px;
-  padding: 24px;
-  background: #fff;
-  border: 1px solid #dde3ea;
-  border-radius: 8px;
+  width: min(100%, 360px);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
+}
+
+.key-card {
+  width: min(100%, 420px);
+  padding: var(--space-6);
+  gap: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: rise 0.4s ease-out;
+}
+
+.key-card h1 {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.key-card p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.key-card label {
+  margin-top: var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.key-logo {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  font-size: 28px;
+  color: var(--on-brand);
+  background: var(--brand-gradient);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-md);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /* Brand and key link share the first row; the navigation drops to a row of its own. */
+  .nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .header-key {
+    margin-left: auto;
+  }
+
+  .page {
+    padding: var(--space-4) var(--space-4) 96px;
+  }
+
+  .key-card {
+    padding: var(--space-5);
+  }
 }
 
 .card h1 {
   margin: 0;
 }
 
-input {
-  padding: 8px 10px;
-  font-size: 16px;
-  border: 1px solid #b6c0cb;
-  border-radius: 6px;
-}
-
-button {
-  padding: 9px 14px;
-  font-size: 16px;
-  color: #fff;
-  background: #1c5fd4;
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-button:disabled {
-  background: #8aa7de;
-  cursor: default;
-}
-
 button.link {
   padding: 0;
   font-size: inherit;
-  color: #1c5fd4;
+  color: var(--primary);
+  font-weight: inherit;
   background: none;
   text-decoration: underline;
 }
@@ -104,158 +421,466 @@ button.link {
 .error {
   margin: 0;
   padding: 8px 10px;
-  color: #8a1c1c;
-  background: #fdecec;
-  border-radius: 6px;
+  color: var(--danger-text);
+  background: var(--danger-bg);
+  border-radius: var(--radius-sm);
 }
 
 .hint {
   margin: 0;
-  color: #52606d;
+  color: var(--text-muted);
   font-size: 14px;
 }
 
-select {
-  padding: 8px 10px;
-  font-size: 16px;
-  border: 1px solid #b6c0cb;
-  border-radius: 6px;
-  background: #fff;
+.page h1 {
+  margin: 0 0 var(--space-4);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Text for screen readers only (the skeleton's "Loading flights…"). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .search {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-  padding: 16px;
-  background: #fff;
-  border: 1px solid #dde3ea;
-  border-radius: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) auto;
+  align-items: end;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
+/* min-width: 0 lets a grid cell shrink below its content; without it the date input would
+   push the form wider than a phone screen. */
 .search label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 14px;
-  color: #52606d;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.search select,
+.search input {
+  width: 100%;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.search button {
+  padding: 12px 28px;
 }
 
 .flights {
   list-style: none;
-  margin: 16px 0 0;
+  margin: var(--space-5) 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-4);
+  transition: opacity 0.2s;
 }
 
+.flights.busy {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/*
+ * A flight is a boarding pass: the route on the left, a tear-off stub with the price on the
+ * right. --stub is the stub width. The two half-circles cut out of the card (a mask) are the
+ * notches where the stub tears off; a mask is used rather than coloured circles so the page
+ * background shows through whatever it is. A mask also cuts off any box-shadow, so the
+ * shadow is a drop-shadow filter on the outer <li>, which is applied after the cut.
+ */
 .flight {
+  --stub: 190px;
+  --notch: 11px;
+  filter: drop-shadow(0 4px 8px var(--shadow-color));
+  animation: rise 0.45s ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease;
+}
+
+@media (hover: hover) {
+  .flight:hover {
+    transform: translateY(-3px);
+    filter: drop-shadow(0 12px 16px var(--shadow-color));
+  }
+}
+
+.flight-card {
   display: grid;
-  grid-template-columns: 110px 1fr 140px;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 16px;
-  background: #fff;
-  border: 1px solid #dde3ea;
-  border-radius: 8px;
+  grid-template-columns: 1fr var(--stub);
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub) + 1px) 0, #0000 98%, #000) top /
+      100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub) + 1px) 100%, #0000 98%, #000)
+      bottom / 100% 51% no-repeat;
+}
+
+.flight-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 22px;
 }
 
 .flight-meta {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 14px;
-  color: #52606d;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.flight-number {
+  padding: 2px 10px;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+  background: var(--surface-muted);
+  border-radius: var(--radius-pill);
 }
 
 .flight-route {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-4);
 }
 
-.flight-route .time {
-  font-size: 20px;
-  font-weight: 600;
+.endpoint {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.flight-route .code {
-  font-weight: 600;
+.endpoint-end {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.time {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.code {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--primary);
 }
 
 .city {
   font-size: 13px;
-  color: #52606d;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The dashed line with a plane in the middle is two dashed halves around the plane. */
+.flight-path {
+  flex: 1;
+  min-width: 70px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.path-line {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.path-line::before,
+.path-line::after {
+  content: "";
+  flex: 1;
+  border-top: 2px dashed var(--border-strong);
+}
+
+.path-plane {
+  padding: 0 6px;
+  font-size: 18px;
+  color: var(--primary);
 }
 
 .duration {
   font-size: 13px;
-  color: #52606d;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.flight-stub {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: 18px 22px;
+  background: var(--surface-muted);
+  border-left: 2px dashed var(--border-strong);
 }
 
 .flight-price {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  text-align: center;
 }
 
 .price {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
-.per-seat,
-.note {
+.per-seat {
   font-size: 13px;
-  color: #52606d;
+  color: var(--text-muted);
+}
+
+.note {
+  margin: var(--space-4) 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: var(--text-muted);
 }
 
 .empty {
-  margin-top: 16px;
-  padding: 24px;
+  margin-top: var(--space-5);
+  padding: var(--space-6) var(--space-5);
   text-align: center;
-  color: #52606d;
-  background: #fff;
-  border: 1px dashed #b6c0cb;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.empty-title {
+  margin-bottom: var(--space-1);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.empty-art {
+  display: block;
+  width: 160px;
+  max-width: 60%;
+  height: auto;
+  margin: 0 auto var(--space-3);
+}
+
+.art-sun {
+  fill: #ffc86b;
+}
+
+.art-cloud {
+  fill: var(--surface-muted);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+
+.art-plane {
+  fill: var(--primary);
+}
+
+.art-fold {
+  fill: var(--on-primary);
+  opacity: 0.3;
+}
+
+/* Loading placeholders: a lighter band sweeps across a grey block. */
+.skeleton {
+  display: block;
   border-radius: 8px;
+  background: linear-gradient(90deg, var(--surface-muted) 25%, var(--border) 50%, var(--surface-muted) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* The stub is already the muted colour, so its placeholders need a darker base to show. */
+.flight-stub .skeleton {
+  background-image: linear-gradient(90deg, var(--border) 25%, var(--surface) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+}
+
+.skeleton-short {
+  width: 90px;
+  height: 16px;
+}
+
+.skeleton-wide {
+  width: 100%;
+  height: 48px;
+}
+
+.skeleton-button {
+  width: 100%;
+  height: 40px;
+  border-radius: var(--radius-sm);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
 }
 
 .button-link {
-  margin-top: 6px;
-  padding: 6px 12px;
-  color: #fff;
-  background: #1c5fd4;
-  border-radius: 6px;
+  display: inline-block;
+  padding: 10px 18px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: var(--radius-sm);
   text-decoration: none;
-  font-size: 14px;
+  transition: filter 0.15s;
+}
+
+.button-link:hover {
+  filter: brightness(0.94);
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  .search {
+    grid-template-columns: 1fr;
+    padding: var(--space-4);
+  }
+}
+
+/* On a phone the stub moves under the route and the tear line becomes horizontal, so the
+   notches move to the left and right edges. --stub-h is the stub's fixed height, which the
+   mask needs to know to put the notches in the right place. */
+@media (max-width: 640px) {
+  .flight {
+    --stub-h: 84px;
+  }
+
+  .flight-card {
+    grid-template-columns: 1fr;
+    mask:
+      radial-gradient(circle var(--notch) at 0 calc(100% - var(--stub-h) + 1px), #0000 98%, #000)
+        left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% calc(100% - var(--stub-h) + 1px), #0000 98%, #000)
+        right / 51% 100% no-repeat;
+  }
+
+  .flight-main {
+    padding: var(--space-4);
+  }
+
+  .time {
+    font-size: 24px;
+  }
+
+  .flight-stub {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--stub-h);
+    padding: 0 var(--space-4);
+    border-left: 0;
+    border-top: 2px dashed var(--border-strong);
+  }
+
+  .flight-price {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .skeleton-button {
+    width: 120px;
+  }
 }
 
 .summary h2 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .summary p {
-  margin: 0 0 16px;
-  color: #52606d;
+  margin: 0 0 var(--space-4);
+  color: var(--text-muted);
 }
 
 .booking {
   display: grid;
-  grid-template-columns: 1fr 280px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-5);
   align-items: start;
 }
 
+/*
+ * The seat map is drawn as the plane's fuselage: a tall rounded body (the huge radius on the
+ * top corners is the nose), two cockpit windows (::before) and a narrow tail. --seat is the
+ * seat size, so the phone layout only has to change one number.
+ */
 .seat-map {
-  display: inline-flex;
+  --seat: 38px;
+  position: relative;
+  display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 6px;
-  padding: 16px;
-  background: #fff;
-  border: 1px solid #dde3ea;
-  border-radius: 8px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 76px var(--space-5) 44px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 150px 150px 40px 40px / 120px 120px 40px 40px;
+  box-shadow: var(--shadow-md);
+}
+
+.seat-map::before {
+  content: "";
+  position: absolute;
+  top: 30px;
+  left: 50%;
+  width: 72px;
+  height: 20px;
+  background: var(--surface-muted);
+  border: 2px solid var(--border);
+  border-radius: 20px 20px 8px 8px;
+  transform: translateX(-50%);
 }
 
 .seat-row {
@@ -264,246 +889,677 @@ select {
   gap: 6px;
 }
 
-.row-number {
-  width: 24px;
-  text-align: right;
+.seat-letters {
+  margin-bottom: var(--space-1);
   font-size: 13px;
-  color: #52606d;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
+.seat-letters span {
+  width: var(--seat);
+  text-align: center;
+}
+
+/* The row number sits in the aisle, as on a real seat chart. */
 .aisle {
-  width: 24px;
+  width: 30px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .seat,
 .seat-gap {
-  width: 36px;
-  height: 36px;
+  width: var(--seat);
+  height: var(--seat);
 }
 
+/* A rounder top than bottom makes the square look like a seat back. */
 .seat {
   padding: 0;
   font-size: 14px;
-  color: #1f2933;
-  background: #e3f0e3;
-  border: 1px solid #8cc08c;
+  color: var(--text);
+  background: var(--seat-free-bg);
+  border: 2px solid var(--seat-free-border);
+  border-radius: 12px 12px 8px 8px;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background 0.12s ease;
 }
 
+.seat:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+/* Selected is filled and ringed; taken is crossed out; free is the plain outline. Three
+   different shapes of information, so the states never rely on colour alone. */
 .seat.chosen {
-  color: #fff;
-  background: #1c5fd4;
-  border-color: #1c5fd4;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
+/* opacity: 1 cancels the dimming every disabled button gets. */
 .seat.taken {
-  color: #9aa5b1;
-  background: #e4e7eb;
-  border-color: #cbd2d9;
+  opacity: 1;
+  color: var(--seat-taken-text);
+  background: var(--seat-taken-bg);
+  border-color: var(--seat-taken-border);
+  font-size: 13px;
   cursor: not-allowed;
 }
 
 .legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-4) 0 0;
   font-size: 13px;
-  color: #52606d;
+  color: var(--text-muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .swatch {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin: 0 4px 0 10px;
-  border-radius: 3px;
-  border: 1px solid #8cc08c;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--seat-free-border);
+  border-radius: 7px 7px 5px 5px;
 }
 
 .swatch.free {
-  background: #e3f0e3;
+  background: var(--seat-free-bg);
 }
 
 .swatch.chosen {
-  background: #1c5fd4;
-  border-color: #1c5fd4;
+  background: var(--primary);
+  border-color: var(--primary);
 }
 
 .swatch.taken {
-  background: #e4e7eb;
-  border-color: #cbd2d9;
+  font-size: 10px;
+  color: var(--seat-taken-text);
+  background: var(--seat-taken-bg);
+  border-color: var(--seat-taken-border);
 }
 
+.swatch.taken::after {
+  content: "✕";
+}
+
+/* Sticky, so the total stays in view while the customer scrolls the seat map. The top offset
+   is the height of the sticky header plus a gap. */
 .basket {
   width: auto;
+  position: sticky;
+  top: 84px;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
-.total {
+.basket h2 {
+  margin: 0;
   font-size: 18px;
+}
+
+.basket .hint {
+  margin: 0;
+}
+
+.seat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seat-chips li {
+  padding: 2px 12px;
+  font-size: 14px;
   font-weight: 700;
+  color: var(--primary);
+  background: var(--surface-muted);
+  border-radius: var(--radius-pill);
 }
 
+.basket button {
+  padding: 12px 16px;
+  font-size: 16px;
+}
+
+/* The countdown is the biggest thing in its card on purpose: it is what the customer must
+   act on. tabular-nums gives every digit the same width, so the number does not jitter. */
 .timer {
-  font-size: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-muted);
+  background: var(--surface-muted);
+  border-radius: var(--radius-md);
+}
+
+.timer-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.timer-digits {
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* Red AND pulsing: the pulse still shows for people who cannot tell the colours apart, and
+   people who asked for reduced motion get the red without the movement. */
+.timer.urgent {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+}
+
+.timer.urgent .timer-digits {
+  color: var(--danger-text);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@media (max-width: 820px) {
+  .booking {
+    grid-template-columns: 1fr;
+  }
+
+  /* On a phone the summary panel becomes a bar that sticks to the bottom of the screen,
+     84px up so the round chat button has room beneath it. */
+  .basket {
+    top: auto;
+    bottom: 84px;
+    z-index: 5;
+    padding: var(--space-4);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+@media (max-width: 400px) {
+  .seat-map {
+    --seat: 34px;
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
+  }
+}
+
+/* Order status as a coloured badge. The dot and the word carry the meaning as well as the
+   colour, so the badge still reads for people who cannot tell the colours apart. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+}
+
+.status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 50%;
 }
 
 .status.booked {
-  color: #8a5a00;
+  color: var(--warning-text);
+  background: var(--warning-bg);
 }
 
 .status.paid {
-  color: #1d7a3a;
+  color: var(--success-text);
+  background: var(--success-bg);
 }
 
-.status.expired,
 .status.cancelled {
-  color: #8a1c1c;
+  color: var(--danger-text);
+  background: var(--danger-bg);
 }
 
+.status.expired {
+  color: var(--text-muted);
+  background: var(--surface-muted);
+}
+
+/* Outline instead of solid red, so "Cancel" does not compete with the orange "Pay now". */
 button.danger {
-  background: #b42318;
+  color: var(--danger-text);
+  background: transparent;
+  border: 2px solid currentColor;
+}
+
+button.danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+  filter: none;
 }
 
 .orders {
   list-style: none;
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-4);
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-4);
 }
 
+/* The coloured stripe on the left repeats the status, so the list can be scanned quickly. */
 .card.order {
   width: auto;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-left: 5px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+@media (hover: hover) {
+  .card.order:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.card.order.booked {
+  border-left-color: var(--warning-text);
+}
+
+.card.order.paid {
+  border-left-color: var(--success-text);
+}
+
+.card.order.cancelled {
+  border-left-color: var(--danger-text);
 }
 
 .order-head {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  font-size: 18px;
+}
+
+.card.order .summary h2 {
+  font-size: 17px;
+}
+
+.card.order .summary p {
+  margin: 0;
+}
+
+.card.order p {
+  margin: 0;
 }
 
 .order-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
-.weather-row {
+/* Wider than the 360px default card: the order page is the one place the customer pays. */
+.card.order-card {
+  width: min(100%, 520px);
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.card.order-card p {
+  margin: 0;
+}
+
+.order-status {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-muted);
+}
+
+.total-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.total-row strong {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.order-actions .pay {
+  flex: 1;
+  padding: 12px 20px;
+  font-size: 16px;
+}
+
+/* Payment result pages: one big icon and a centred card. */
+.result-section h1 {
+  text-align: center;
+}
+
+.card.result {
+  align-items: center;
+  width: min(100%, 460px);
+  margin: var(--space-5) auto 0;
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  gap: var(--space-3);
+}
+
+.card.result h2,
+.card.result p {
+  margin: 0;
+}
+
+.card.result.success h2 {
+  color: var(--success-text);
+}
+
+.card.result.warning h2 {
+  color: var(--warning-text);
+}
+
+.result-icon {
+  font-size: 64px;
+  line-height: 1;
+  animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* The overshoot in the easing curve above makes the icon bounce slightly past its size. */
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.empty-icon {
+  margin-bottom: var(--space-2);
+  font-size: 56px;
+  line-height: 1;
+}
+
+.empty .button-link {
+  margin-top: var(--space-4);
+}
+
+/* Weather cards: a pale sky gradient with the condition as a big emoji. */
+.weather-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .card.weather {
-  width: 260px;
-  gap: 2px;
+  width: auto;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  background: linear-gradient(135deg, var(--sky-start), var(--sky-end));
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.card.weather button {
+  align-self: flex-start;
 }
 
 .weather h3 {
-  margin: 0 0 4px;
-  font-size: 15px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .weather p {
   margin: 0;
 }
 
-.temperature {
-  font-size: 28px;
-  font-weight: 700;
+.weather-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 
+.weather-icon {
+  font-size: 48px;
+  line-height: 1;
+}
+
+.temperature {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+/* Chat: a round button in the corner that opens a window growing out of that corner. */
 .assistant-toggle {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
-  padding: 12px 18px;
-  border-radius: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  font-size: 26px;
+  color: var(--on-brand);
+  background: var(--brand-gradient);
+  border-radius: 50%;
+  box-shadow: var(--shadow-lg);
+  transition: transform 0.15s ease;
 }
 
-.assistant {
+.assistant-toggle:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+
+/* Not named .assistant: the message bubbles of the assistant (.bubble.assistant) would pick up
+   this window's fixed position and size. */
+.assistant-window {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 20;
   width: 360px;
-  height: 480px;
+  height: 500px;
+  max-height: calc(100vh - 48px);
   display: flex;
   flex-direction: column;
-  background: #fff;
-  border: 1px solid #b6c0cb;
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  transform-origin: bottom right;
+  animation: chat-open 0.2s ease-out;
+}
+
+@keyframes chat-open {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+  }
 }
 
 .assistant-head {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
-  border-bottom: 1px solid #dde3ea;
+  padding: var(--space-3) var(--space-4);
+  color: var(--on-brand);
+  background: var(--brand-gradient);
+}
+
+.assistant-head .link {
+  font-size: 18px;
+  color: var(--on-brand);
+  text-decoration: none;
 }
 
 .assistant-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 12px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-3);
 }
 
 .assistant-intro p {
-  margin: 0 0 8px;
-  color: #52606d;
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
   font-size: 14px;
 }
 
 .chip {
   display: block;
   margin: 0 0 6px;
-  padding: 6px 10px;
+  padding: 7px 14px;
   font-size: 13px;
-  color: #1c5fd4;
-  background: #eef3fc;
-  border: 1px solid #c5d6f5;
+  font-weight: 600;
+  text-align: left;
+  color: var(--primary);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
 }
 
+/* The tail is a small triangle (a clipped square) in the bubble's own colour, which
+   background: inherit copies, so each colour is written only once. */
 .bubble {
+  position: relative;
   margin: 0;
-  padding: 8px 12px;
+  padding: 8px 14px;
   max-width: 85%;
-  border-radius: 12px;
+  border-radius: 18px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
+.bubble::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 12px;
+  background: inherit;
+}
+
 .bubble.user {
   align-self: flex-end;
-  color: #fff;
-  background: #1c5fd4;
+  border-bottom-right-radius: 4px;
+  color: var(--on-primary);
+  background: var(--primary);
+}
+
+.bubble.user::after {
+  right: -6px;
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+
+.bubble.assistant,
+.bubble.error {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+}
+
+.bubble.assistant::after,
+.bubble.error::after {
+  left: -6px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 
 .bubble.assistant {
-  align-self: flex-start;
-  background: #eef0f3;
+  background: var(--surface-muted);
 }
 
 .bubble.error {
-  align-self: flex-start;
-  color: #8a1c1c;
-  background: #fdecec;
+  color: var(--danger-text);
+  background: var(--danger-bg);
 }
 
 .bubble.typing {
-  color: #52606d;
+  color: var(--text-muted);
   font-style: italic;
 }
 
 .assistant-form {
   display: flex;
-  gap: 8px;
-  padding: 10px;
-  border-top: 1px solid #dde3ea;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-top: 1px solid var(--border);
 }
 
 .assistant-form input {
   flex: 1;
   min-width: 0;
+  border-radius: var(--radius-pill);
+  padding-left: var(--space-4);
+}
+
+.assistant-form button {
+  border-radius: var(--radius-pill);
+}
+
+@media (max-width: 480px) {
+  .assistant-toggle {
+    right: var(--space-4);
+    bottom: var(--space-4);
+  }
+
+  .assistant-window {
+    right: var(--space-2);
+    bottom: var(--space-2);
+    left: var(--space-2);
+    width: auto;
+    height: min(560px, calc(100vh - 16px));
+  }
 }

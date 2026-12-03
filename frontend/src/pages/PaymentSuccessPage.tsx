@@ -43,7 +43,7 @@ export function PaymentSuccessPage() {
 
   if (sessionId === null) {
     return (
-      <section>
+      <section className="result-section">
         <h1>Payment</h1>
         <p className="error">This page needs a payment session. Open it from the order page.</p>
         <Link to="/">← Back to flights</Link>
@@ -52,7 +52,7 @@ export function PaymentSuccessPage() {
   }
 
   return (
-    <section>
+    <section className="result-section">
       <h1>Payment</h1>
 
       {checking && result === null && <p>Checking your payment with Stripe…</p>}
@@ -64,18 +64,26 @@ export function PaymentSuccessPage() {
       )}
 
       {result?.payment_status === "paid" && (
-        <div className="card">
+        <div className="card result success">
+          <div className="result-icon" aria-hidden="true">
+            ✅
+          </div>
           <h2>Payment successful</h2>
           <p>
             Order {result.order.id} is paid: {formatPrice(result.order.total_price)}. Your seats
             are confirmed.
           </p>
-          <Link to={`/orders/${result.order.id}`}>View the order</Link>
+          <Link to={`/orders/${result.order.id}`} className="button-link">
+            View the order
+          </Link>
         </div>
       )}
 
       {result?.payment_status === "pending" && (
-        <div className="card">
+        <div className="card result">
+          <div className="result-icon" aria-hidden="true">
+            ⏳
+          </div>
           <h2>Not paid yet</h2>
           <p>Stripe has not confirmed the payment. If you have just paid, check again in a moment.</p>
           <button type="button" onClick={verify} disabled={checking}>
@@ -86,7 +94,10 @@ export function PaymentSuccessPage() {
       )}
 
       {result?.payment_status === "expired" && (
-        <div className="card">
+        <div className="card result warning">
+          <div className="result-icon" aria-hidden="true">
+            ⚠️
+          </div>
           <h2>Payment session expired</h2>
           <p>The payment page was closed without paying. Open the order to try again.</p>
           <Link to={`/orders/${result.order.id}`}>Back to the order</Link>

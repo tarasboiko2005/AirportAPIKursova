@@ -90,26 +90,38 @@ export function OrderPage() {
         <>
           {flight !== null && <FlightSummary flight={flight} airports={airports} />}
 
-          <div className="card">
-            <p>
-              Status: <strong className={`status ${order.status}`}>{STATUS_TEXT[order.status]}</strong>
+          <div className="card order-card">
+            <p className="order-status">
+              <span>Status</span>
+              <strong className={`status ${order.status}`}>{STATUS_TEXT[order.status]}</strong>
             </p>
             {order.tickets.length > 0 && (
-              <p>Seats: {order.tickets.map((ticket) => ticket.seat).join(", ")}</p>
+              <ul className="seat-chips" aria-label="Seats">
+                {order.tickets.map((ticket) => (
+                  <li key={ticket.id}>{ticket.seat}</li>
+                ))}
+              </ul>
             )}
-            <p className="total">Total: {formatPrice(order.total_price)}</p>
+            <p className="total-row">
+              <span>Total</span>
+              <strong>{formatPrice(order.total_price)}</strong>
+            </p>
 
             {order.status === "booked" && secondsLeft !== null && (
-              <p className="timer" role="timer">
-                Time left to pay: <strong>{formatCountdown(secondsLeft)}</strong>
+              // In the last two minutes the timer turns red and pulses to push the customer to pay.
+              <p className={secondsLeft <= 120 ? "timer urgent" : "timer"} role="timer">
+                <span className="timer-label">Time left to pay</span>
+                <strong className="timer-digits">{formatCountdown(secondsLeft)}</strong>
               </p>
             )}
             {order.status === "booked" && secondsLeft !== 0 && (
               <>
-                <button type="button" onClick={handlePay} disabled={paying}>
-                  {paying ? "Opening Stripe…" : "Pay now"}
-                </button>
-                <CancelOrderButton orderId={order.id} onCancelled={setOrder} />
+                <div className="order-actions">
+                  <button type="button" className="pay" onClick={handlePay} disabled={paying}>
+                    {paying ? "Opening Stripe…" : "Pay now"}
+                  </button>
+                  <CancelOrderButton orderId={order.id} onCancelled={setOrder} />
+                </div>
                 <p className="hint">Test mode: use the card 4242 4242 4242 4242, any future date and CVC.</p>
               </>
             )}
