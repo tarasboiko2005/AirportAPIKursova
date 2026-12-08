@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     # Empty means "detect via git" (see airport.version).
     git_commit: str = ""
 
+    # The author of the project, served by GET /about. Data, not code, so it can be changed
+    # through the environment.
+    author_name: str = "Бойко Тарас"
+    author_group: str = "КІСК-11"
+
     # Key of Google's Gemini API for the chat assistant. Empty means the assistant is switched
     # off: the chat answers that it is not configured.
     gemini_api_key: str = ""

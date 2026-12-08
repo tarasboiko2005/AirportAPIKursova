@@ -12,6 +12,7 @@ from airport.api.errors import register_error_handlers
 from airport.api.middleware import add_rate_limit_headers, add_request_id, add_request_logging
 from airport.api.request_id import configure_logging
 from airport.api.routers import (
+    about,
     airlines,
     airplanes,
     airports,
@@ -71,6 +72,7 @@ def create_app(
     # Service routers are mounted without the API key check.
     app.include_router(health.router)
     app.include_router(version.router)
+    app.include_router(about.router)
     # The chat checks the API key itself, from its first message (browsers cannot set headers
     # on a WebSocket), so it is not under the HTTP key check.
     app.include_router(assistant.router)

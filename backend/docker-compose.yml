@@ -43,6 +43,9 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-airport}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-airport}
       REDIS_URL: redis://redis:6379/0
       GIT_COMMIT: ${GIT_COMMIT:-}
+      # No value: passed through only if .env sets it, otherwise the default in the code applies.
+      AUTHOR_NAME:
+      AUTHOR_GROUP:
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
