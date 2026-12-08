@@ -23,6 +23,7 @@ Copy-paste requests for the main scenarios (curl and PowerShell) are in
 | GET | `/health` | `{"status": "ok"}` (the process is alive; touches nothing else) |
 | GET | `/health/ready` | `{"status": "ok", "database": "ok", "redis": "ok"}`: checks PostgreSQL and Redis, `200` if the database works (`"degraded"` when only Redis is down), `503` if the database is down |
 | GET | `/version` | `{"version": "1.1.0", "git_commit": "<hash>"}` |
+| GET | `/about` | `{"name": "Бойко Тарас", "group": "КІСК-11"}`: the author of the project |
 | GET | `/docs`, `/openapi.json` | Swagger UI and the OpenAPI description |
 
 **Business endpoints** (every one needs an `X-API-Key` header; no key or a wrong key gives `401`):
@@ -62,7 +63,7 @@ That is 35 business endpoints. Lists accept `limit` (1 to 200) and `offset`.
   Every answer from a limited endpoint (including `404`, `422` and `429`) also carries
   `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds until the
   counter restarts); they are exposed to browsers through CORS. A `401` or a service endpoint
-  (`/health`, `/health/ready`, `/version`) has no such headers. If Redis is unreachable the limit is skipped
+  (`/health`, `/health/ready`, `/version`, `/about`) has no such headers. If Redis is unreachable the limit is skipped
   rather than blocking every request, and then the headers are left out too.
 - **Request ID:** every answer (including `401`, `422`, `429`, `503` and service endpoints)
   carries an `X-Request-ID` header. A client may send its own id (1-64 characters from
@@ -130,6 +131,7 @@ Everything comes from environment variables or `backend/.env`; nothing is hardco
 | `PAYMENT_SUCCESS_URL`, `PAYMENT_CANCEL_URL` | where Stripe sends the customer afterwards |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | the chat assistant |
 | `GIT_COMMIT` | git hash shown by `/version` (detected automatically when empty) |
+| `AUTHOR_NAME`, `AUTHOR_GROUP` | the author shown by `/about` (the defaults are in the code) |
 
 Secrets live only in `backend/.env`, which is git-ignored.
 
@@ -218,7 +220,7 @@ to uvicorn directly (`http://localhost:8000`). Inside FastAPI the order is real:
 outermost layer (so even `401` and `429` answers carry CORS headers), the request ID layer gives the request its
 id (and puts it into the `X-Request-ID` header of the answer), the request log writes its
 row to PostgreSQL when the answer is ready, and the key check runs before the rate limit, so only valid keys are
-counted. `/health`, `/health/ready` and `/version` skip the key check and the limit.*
+counted. `/health`, `/health/ready`, `/version` and `/about` skip the key check and the limit.*
 
 ## Deployment
 

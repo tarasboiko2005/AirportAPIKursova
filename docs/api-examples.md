@@ -4,7 +4,7 @@ Copy-paste requests for the main things the Airport API does. The answers shown 
 from a local run (ids and times will differ on your machine). The full list of endpoints is in
 the [README](../README.md#endpoint-map) and, interactive, at <http://localhost:8000/docs>.
 
-Every request except the service endpoints (`/health`, `/health/ready`, `/version`, `/docs`)
+Every request except the service endpoints (`/health`, `/health/ready`, `/version`, `/about`, `/docs`)
 needs an `X-API-Key` header. A missing or wrong key gives `401`.
 
 ## 0. Set up
@@ -46,6 +46,9 @@ double quotes inside arguments of external programs.
 curl -s $BASE/version
 # {"version":"1.1.0","git_commit":"921ff45"}
 
+curl -s $BASE/about
+# {"name":"Бойко Тарас","group":"КІСК-11"}
+
 curl -s $BASE/health
 # {"status":"ok"}   (the process is alive)
 
@@ -59,6 +62,7 @@ when only Redis is down (the API still works, the rate limit is skipped).
 
 ```powershell
 curl.exe -s "$base/version"
+curl.exe -s "$base/about"
 curl.exe -s -i "$base/health/ready"
 ```
 
